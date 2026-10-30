@@ -40,6 +40,11 @@ import {
   queueOfflineSessionWrite,
   storeAppBundle,
 } from "../../../features/app-engine/runtime/offline/app-bundle.cache";
+import {
+  NO_ANSWER,
+  isUnreachableAnswer,
+  waitForOpenAnswer,
+} from "../../../features/app-engine/runtime/offline/session-open";
 
 const EMPTY_PAYLOAD = {};
 const APP_NOTIFICATION_EVENT = "stoneos::app-notification";
@@ -432,15 +437,23 @@ const AppRuntimeHost = ({
     setStatus("loading");
 
     try {
-      const response = await appSessionService.open(buildOpenRequest(), {
+      const openCall = appSessionService.open(buildOpenRequest(), {
         headers: buildIdentityHeaders(identitySession),
       });
+      let response = await waitForOpenAnswer(openCall);
+      let offlinePayload = null;
+
+      // BaseApi resolves network failures to undefined. A slow open or a gateway answer is a weak
+      // connection: the cached bundle starts the app, and the normal reconnection opens the real session.
+      if (response === NO_ANSWER || isUnreachableAnswer(response)) {
+        offlinePayload = await resolveOfflinePayload(identitySession);
+      }
+      if (response === NO_ANSWER && !offlinePayload) {
+        response = await openCall;
+      }
       if (isStale()) return;
 
-      // BaseApi resolves network failures to undefined; a server answer always carries a body.
-      const openPayload =
-        response?.result ||
-        (response ? null : await resolveOfflinePayload(identitySession));
+      const openPayload = response?.result || offlinePayload;
 
       // The organization can see this app but does not have it: that is a way to the store, not an error.
       if (!openPayload && response?.error_code === APP_ENGINE_ERROR_CODES.appNotEntitled) {
