@@ -272,3 +272,17 @@ describe("createAppBackendClient", () => {
     assert.throws(() => createAppBackendClient({ loom, namespace: "Not A Slug" }), /namespace slug/);
   });
 });
+
+describe("request headers", () => {
+  it("adds the headers a caller passes on top of the identity ones", async () => {
+    const { backend, calls } = createRuntime();
+
+    await backend.post("/sale", { total: 1 }, { headers: { "x-client-id": "sale-1" } });
+    await backend.delete("/sale/1", undefined, { headers: { "x-client-id": "sale-2" } });
+
+    assert.equal(calls[0].headers["x-client-id"], "sale-1");
+    assert.equal(calls[0].headers.Authorization, "Bearer test-token");
+    assert.equal(calls[1].headers["x-client-id"], "sale-2");
+    assert.equal(calls[1].headers["x-loom-app-session"], "ses-1");
+  });
+});

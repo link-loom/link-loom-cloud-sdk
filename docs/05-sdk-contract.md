@@ -128,6 +128,64 @@ const entries = await sdk.backend.get('/journal-entry/by-period', { period });
 - The object is frozen. Apps without backend do not receive it; code that must also run on hosts without `sdk.backend` falls back to `sdk.loom` with the full `/apps/<app-slug>/v1` prefix.
 - Hosts that build their own `sdk` use `createAppBackend({ loom, appDefinition, appSlug })`, which answers the client or `null`.
 
+## Offline helper (`createOfflineStoreFromSdk`)
+
+For apps that talk to their own namespace (`sdk.backend`) and must keep working with no network: point of sale, jobs, deliveries. `sdk.data` keeps its own cache and outbox for the App Data Store; this helper covers everything else. It needs `sdk.backend`, so the definition must declare `backend: { namespace }`; without it the factory throws.
+
+```javascript
+import { createOfflineStoreFromSdk, useOfflineStatus } from '@link-loom/cloud-sdk';
+
+const offline = createOfflineStoreFromSdk(sdk, {
+  onApplied: (entry, result) => refresh(entry.path, result),
+  onRejected: (entry, error) => notifyPerson(entry.label, error.message),
+});
+
+// Read: network first, the last good answer when the network fails.
+const { value, source } = await offline.readThrough('menu', () => sdk.backend.get('/menu/all'));
+
+// Write: stored first, sent in order, applied once.
+await offline.enqueue({ method: 'POST', path: '/sale', body: sale, label: 'Sale 0042' });
+
+// Status for the connection badge.
+const status = useOfflineStatus(offline);
+```
+
+| Member | Description |
+|--------|-------------|
+| `readThrough(key, fetcher)` | Runs `fetcher`, saves the answer as a snapshot and resolves `{ value, source: 'network' \| 'snapshot', saved_at }`. Only network failures, `5xx`, `408`, `429` fall back to the snapshot; a refusal (`4xx`) is thrown as it is. Without a snapshot the original error is thrown. |
+| `saveSnapshot(key, value)`, `loadSnapshot(key)`, `removeSnapshot(key)` | Direct access to the snapshots, stored in IndexedDB. |
+| `enqueue({ method, path, body, label, clientId })` | Adds a `POST`, `PATCH` or `DELETE` to the ordered outbox and tries to send it. `clientId` is generated when omitted; the app may pass its own to make a screen idempotent. |
+| `entries()` | The entries still in the outbox, in order. |
+| `retry(clientId)`, `discard(clientId)` | Act on an entry in `failed`: send it again, or drop it. |
+| `flush()` | Drains the outbox now (also done on reconnect and on each backoff timer). |
+| `status()`, `onStatusChange(listener)` | The status below, and a subscription that answers an unsubscribe function. |
+| `start()`, `dispose()` | Connectivity listeners; `start` runs on creation, call `dispose` when the app unmounts. |
+| `useOfflineStatus(store)` | The status as React state, also refreshed on `online` and `offline` window events. |
+| `clearAllOfflineData()` | Deletes every offline database this helper created on the device (snapshots and outbox); call it when a person signs out of a shared device. |
+
+**Status.** `status()` answers `{ state, online, persistent, pending, failed, lastSyncAt, nextRetryAt, attempts, failures }`.
+
+| `state` | Meaning |
+|---------|---------|
+| `synced` | Nothing waits to go out. |
+| `syncing` | The outbox is being sent. |
+| `offline` | There is no network; entries wait. |
+| `retrying` | The last attempt failed with a retryable error; `nextRetryAt` says when the next one runs. |
+| `attention` | Only refused entries remain; a person must `retry` or `discard` them (`failures` lists `client_id`, `label`, `method`, `path`, `status`, `message`). |
+
+`persistent` is `false` when IndexedDB is not available (private mode, old browsers): the helper then keeps data in memory only, and the app should say so.
+
+**Outbox rules**
+
+- **Order.** Entries go out one at a time in the order they were enqueued; a retryable failure stops the line, so a sale never overtakes the one before it.
+- **Idempotency.** Every entry carries a client id, sent in the `x-client-id` header. The backend route must apply a repeated client id once and answer the same result, because a reply lost on the way makes the same entry go out again.
+- **Backoff.** Network failures, `5xx`, `408`, `429` and `401` wait: exponential from 1 s to 60 s with jitter (`backoff: { baseMs, maxMs, factor, jitter }` overrides). Reconnecting resets it and flushes at once.
+- **Refusals.** Any other `4xx` (validation, conflict, forbidden) marks the entry `failed`, calls `onRejected` and lets the rest of the line continue, so one bad record never holds the register.
+- **Scope.** Data is kept per signed-in person, organization and app, so a shared device never mixes users.
+- **Offline sessions.** When the host opens an app from its local copy, `sdk.session.id` starts with `offline-`; the outbox does not send until the host swaps it for the real session id.
+
+**Limits.** The helper stores snapshots and mutations, not the app bundle. Whether the app opens with no network is decided by the host (see `AppRuntimeHost`): it reopens an app already opened on that device from the cached session payload and bundle, but a cold start of the host page itself still needs the network until the host ships a service worker or a precache of its shell.
+
 ## `sdk.navigate(path)`
 
 Navigate to a different route within the app.

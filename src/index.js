@@ -118,6 +118,19 @@ export {
   STATIC_RUNTIME_MODULES,
   ensureRuntimeModules,
 } from './components/app-engine/runtime/runtime-modules/runtime-modules.registry';
+export {
+  OFFLINE_STATES,
+  OUTBOX_ENTRY_STATES,
+  OFFLINE_CLIENT_ID_HEADER,
+  OFFLINE_METHODS,
+  DEFAULT_BACKOFF,
+  computeBackoffDelay,
+  createOfflineStore,
+  createOfflineStoreFromSdk,
+  createBackendSender,
+} from './features/app-engine/runtime/offline/offline-store';
+export { clearAllOfflineData } from './features/app-engine/runtime/offline/offline-storage';
+export { default as useOfflineStatus } from './features/app-engine/hooks/useOfflineStatus';
 export { default as useAppData } from './features/app-engine/hooks/useAppData';
 export { default as useAutosave } from './features/app-engine/hooks/useAutosave';
 export { default as useRecents } from './features/app-engine/hooks/useRecents';
