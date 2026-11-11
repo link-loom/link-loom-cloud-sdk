@@ -4,6 +4,7 @@ import { Box, Typography } from "@mui/material";
 
 import { useAppEngineSDK } from "@/features/app-engine/context/AppEngineSDK.context";
 import { useAppStore } from "@/features/app-engine/app-store/AppStore.context";
+import { localizeSuite } from "@/features/app-engine/suites/suite.utils";
 import fetchAllPages from "@/services/utils/fetchAllPages";
 import { STORE_PILL_SIZES, STORE_PILL_TONES, enumName } from "@/features/app-engine/app-store/app-store.enums";
 import { categoryTitle, isUsable, priceText, suiteKindTitle } from "@/features/app-engine/app-store/app-store.format";
@@ -108,7 +109,7 @@ function AppStoreSuiteComponent({ slug }) {
       return;
     }
 
-    setSuite(found);
+    setSuite(localizeSuite(found, labels.locale));
     setApps(appsResponse?.success ? appsResponse.result.items : []);
     setLoadError(appsResponse?.success ? null : "failed");
   };

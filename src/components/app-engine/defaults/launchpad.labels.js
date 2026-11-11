@@ -14,6 +14,7 @@ export const LAUNCHPAD_LABELS_ES = {
   recent: "Recientes",
   pinned: "Fijadas",
   allApps: "Todas las apps",
+  otherApps: "Otras apps",
   getMore: "Añadir más",
   folderStoneOS: "StoneOS",
   folderClose: "Cerrar",

@@ -3,6 +3,7 @@ import { Link as RouterLink } from "react-router-dom";
 import { Box, Typography } from "@mui/material";
 
 import { useAppStore } from "@/features/app-engine/app-store/AppStore.context";
+import { localizeSuite } from "@/features/app-engine/suites/suite.utils";
 import { categoryTitle, isOwned, isPaid, isUsable, priceCaption, shortDescription } from "@/features/app-engine/app-store/app-store.format";
 import { STORE_COLORS as COLORS } from "../../defaults/stoneos-store.palette";
 import { interactiveSurfaceSx } from "../app-store.styles";
@@ -27,7 +28,7 @@ function AppStoreAppCardComponent({ app, index = 0 }) {
   const access = accessOf(app);
   // "Free" stands out like a price; the access or the pricing model beside a priced pill stay quiet.
   const captionIsPrice = !isUsable(access) && !isPaid(app.pricing);
-  const suiteName = app.suites?.[0]?.name || "";
+  const suiteName = localizeSuite(app.suites?.[0], labels.locale)?.name || "";
   const description = shortDescription(app) || labels.card.noDescription;
 
   // -----------------------------------------------------

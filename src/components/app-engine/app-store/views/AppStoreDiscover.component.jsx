@@ -3,6 +3,7 @@ import { Box } from "@mui/material";
 
 import { useAppEngineSDK } from "@/features/app-engine/context/AppEngineSDK.context";
 import { useAppStore } from "@/features/app-engine/app-store/AppStore.context";
+import { localizeSuite } from "@/features/app-engine/suites/suite.utils";
 import useStorePagedApps from "@/features/app-engine/app-store/useStorePagedApps.hook";
 import { STORE_SCOPES } from "@/features/app-engine/app-store/app-store.enums";
 import { STORE_VIEWS } from "@/features/app-engine/app-store/app-store.routes";
@@ -98,7 +99,7 @@ function AppStoreDiscoverComponent() {
   // -----------------------------------------------------
   const spotlight = home?.spotlight || null;
   const suggested = Array.isArray(home?.suggested) ? home.suggested : [];
-  const suites = Array.isArray(home?.suites) ? home.suites : [];
+  const suites = Array.isArray(home?.suites) ? home.suites.map((suite) => localizeSuite(suite, labels.locale)) : [];
   const suitesTotal = Number(facets?.suites_total) || suites.length;
 
   return (

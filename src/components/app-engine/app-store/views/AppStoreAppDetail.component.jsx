@@ -7,6 +7,7 @@ import { Verified as VerifiedIcon } from "@mui/icons-material";
 
 import { useAppEngineSDK } from "@/features/app-engine/context/AppEngineSDK.context";
 import { useAppStore } from "@/features/app-engine/app-store/AppStore.context";
+import { localizeSuite } from "@/features/app-engine/suites/suite.utils";
 import { categoryTitle, formatDate, isOwned, priceNote, priceShort, publisherOf } from "@/features/app-engine/app-store/app-store.format";
 import { STORE_VIEWS } from "@/features/app-engine/app-store/app-store.routes";
 import { STORE_PILL_SIZES, STORE_PILL_TONES, enumName } from "@/features/app-engine/app-store/app-store.enums";
@@ -210,7 +211,7 @@ function AppStoreAppDetailComponent({ slug }) {
               </Typography>
             )}
             <Box className="d-flex flex-wrap" sx={{ gap: 0.75, mt: 1.5, mb: 2 }}>
-              {(app.suites || []).map((suite) => (
+              {(app.suites || []).map((rawSuite) => localizeSuite(rawSuite, labels.locale)).map((suite) => (
                 <Box key={suite.slug} component={RouterLink} to={storePaths.suite(suite.slug)} sx={tagSx(true)}>
                   <Box component="span" sx={{ width: 8, height: 8, borderRadius: "3px", backgroundColor: suite.color || COLORS.accent }} />
                   {suite.name}

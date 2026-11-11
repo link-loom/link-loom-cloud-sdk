@@ -5,6 +5,7 @@ import { openSnackbar } from "@link-loom/react-sdk";
 
 import fetchAllPages from "../../../services/utils/fetchAllPages";
 import { useAppEngineSDK } from "../context/AppEngineSDK.context";
+import { localizeSuite } from "../suites/suite.utils";
 import { useLaunchpadConfig } from "../launchpad/LaunchpadConfig.context";
 import useStoreCatalogs from "./useStoreCatalogs.hook";
 import { STORE_ACCESS_STATES, enumName } from "./app-store.enums";
@@ -99,9 +100,9 @@ function AppStoreProvider({ onCreateApp, children }) {
       return;
     }
 
-    setSuites(response.result.items);
+    setSuites(response.result.items.map((suite) => localizeSuite(suite, labels.locale)));
     setSuitesFailed(false);
-  }, [appSuiteService]);
+  }, [appSuiteService, labels.locale]);
 
   const retryAll = useCallback(() => {
     reloadCatalogs();

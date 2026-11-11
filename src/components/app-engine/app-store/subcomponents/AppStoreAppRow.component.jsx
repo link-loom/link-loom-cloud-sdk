@@ -3,6 +3,7 @@ import { Link as RouterLink } from "react-router-dom";
 import { Box, Typography } from "@mui/material";
 
 import { useAppStore } from "@/features/app-engine/app-store/AppStore.context";
+import { localizeSuite } from "@/features/app-engine/suites/suite.utils";
 import { categoryTitle, isPaid, isUsable, priceCaption, publisherOf } from "@/features/app-engine/app-store/app-store.format";
 import { STORE_COLORS as COLORS } from "../../defaults/stoneos-store.palette";
 import { STORE_BELOW_SM_MEDIA } from "../app-store.styles";
@@ -26,7 +27,7 @@ function AppStoreAppRowComponent({ app, divided = false, index = 0 }) {
   // "Free" stands out like a price; the access or the pricing model beside a priced pill stay quiet.
   const captionIsPrice = !isUsable(access) && !isPaid(app.pricing);
   const publisher = publisherOf(app);
-  const secondLine = [publisher.name, app.suites?.[0]?.name, categoryTitle(labels, app.category)].filter(Boolean).join(" · ");
+  const secondLine = [publisher.name, localizeSuite(app.suites?.[0], labels.locale)?.name, categoryTitle(labels, app.category)].filter(Boolean).join(" · ");
 
   // -----------------------------------------------------
   // 7. Render

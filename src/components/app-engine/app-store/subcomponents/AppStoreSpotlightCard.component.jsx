@@ -3,6 +3,7 @@ import { Link as RouterLink } from "react-router-dom";
 import { Box, Typography } from "@mui/material";
 
 import { useAppStore } from "@/features/app-engine/app-store/AppStore.context";
+import { localizeSuite } from "@/features/app-engine/suites/suite.utils";
 import { STORE_PILL_SIZES, STORE_PILL_TONES } from "@/features/app-engine/app-store/app-store.enums";
 import { categoryTitle, publisherOf } from "@/features/app-engine/app-store/app-store.format";
 import { STORE_COLORS as COLORS } from "../../defaults/stoneos-store.palette";
@@ -26,7 +27,7 @@ function AppStoreSpotlightCardComponent({ app }) {
   // -----------------------------------------------------
   const publisher = publisherOf(app);
   const detailPath = storePaths.app(app.slug);
-  const byline = [publisher.name, app.suites?.[0]?.name || categoryTitle(labels, app.category)].filter(Boolean).join(" · ");
+  const byline = [publisher.name, localizeSuite(app.suites?.[0], labels.locale)?.name || categoryTitle(labels, app.category)].filter(Boolean).join(" · ");
 
   // -----------------------------------------------------
   // 7. Render
