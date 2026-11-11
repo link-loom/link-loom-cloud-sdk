@@ -18,7 +18,7 @@ import { hitPathInApp } from "@/features/app-engine/search/app-search.utils";
 import { RECORD_SEARCH_STATUSES } from "@/features/app-engine/search/app-search.runner";
 import useReorderFlip from "@/features/app-engine/launchpad/useReorderFlip.hook";
 import useLaunchpadSuites from "@/features/app-engine/suites/useLaunchpadSuites.hook";
-import { sectionsBySuite } from "@/features/app-engine/suites/suite.utils";
+import { suiteFolders } from "@/features/app-engine/suites/suite.utils";
 import {
   startTileDrag,
   endTileDrag,
@@ -293,7 +293,7 @@ function GroupTile({ group, open, onToggle, onContextMenu, index = 0, intent = n
   );
 }
 
-/** The StoneOS folder: four of the platforms' marks on a quiet square. */
+/** A folder of the launchpad (StoneOS, a suite): four of its marks on a quiet square. */
 function FolderTile({ label, entries, open, onToggle, index = 0 }) {
   return (
     <Box
@@ -320,7 +320,12 @@ function FolderTile({ label, entries, open, onToggle, index = 0 }) {
           boxSizing: "border-box",
         }}
       >
-        {entries.slice(0, 4).map((entry) => (
+        {entries.slice(0, 4).map((entry) =>
+          entry.kind === "app" ? (
+            <Box key={entry.id} sx={{ borderRadius: "4px", overflow: "hidden", display: "grid", placeItems: "center" }}>
+              <AppGlyph entry={entry} size={18} />
+            </Box>
+          ) : (
           <Box
             key={entry.id}
             sx={{ borderRadius: "4px", backgroundColor: entry.color, display: "grid", placeItems: "center", overflow: "hidden" }}
@@ -332,7 +337,8 @@ function FolderTile({ label, entries, open, onToggle, index = 0 }) {
               sx={{ width: "70%", height: "70%", objectFit: "cover", borderRadius: "2px" }}
             />
           </Box>
-        ))}
+          )
+        )}
       </Box>
       <Typography variant="subtitle1" noWrap sx={{ maxWidth: "100%", color: "text.secondary" }}>
         {label}
@@ -401,21 +407,6 @@ function FlipGrid({ signature, onNode, children, ...props }) {
   );
 }
 
-/** The name of a suite over its apps, one step under "All apps". */
-function SuiteLabel({ children, index = 0 }) {
-  return (
-    <Typography
-      component="h3"
-      variant="subtitle2"
-      className="loom-app-tile"
-      style={{ "--i": index }}
-      sx={{ color: THEME.textSecondary, fontWeight: 600, mb: 1 }}
-    >
-      {children}
-    </Typography>
-  );
-}
-
 /** The load-failure state: an icon in a tinted circle, a title and a retry. */
 function LaunchpadErrorState({ title, retryLabel, onRetry }) {
   return (
@@ -464,7 +455,8 @@ function AppLaunchpadContent({ renderBridge }) {
   const others = useMemo(() => apps.filter((app) => !app.is_pinned), [apps]);
   const layout = useLaunchpadLayout({ apps: others, pinned });
   const suites = useLaunchpadSuites();
-  const sections = useMemo(() => sectionsBySuite({ items: layout.items, suites }), [layout.items, suites]);
+  const { folders: suiteFolderList, loose } = useMemo(() => suiteFolders({ items: layout.items, suites }), [layout.items, suites]);
+  const [openSuite, setOpenSuite] = useState(null);
   const [dropHint, setDropHint] = useState(null);
   const [openGroup, setOpenGroup] = useState(null);
   const [justNamed, setJustNamed] = useState(null);
@@ -616,11 +608,19 @@ function AppLaunchpadContent({ renderBridge }) {
   // anything. Opening either one closes the other.
   const toggleGroup = (id) => {
     setFolderOpen(false);
+    setOpenSuite(null);
     setOpenGroup((current) => (current === id ? null : id));
+  };
+
+  const toggleSuite = (slug) => {
+    setFolderOpen(false);
+    setOpenGroup(null);
+    setOpenSuite((current) => (current === slug ? null : slug));
   };
 
   const toggleStoneOS = () => {
     setOpenGroup(null);
+    setOpenSuite(null);
     setFolderOpen((value) => !value);
   };
 
@@ -786,6 +786,37 @@ function AppLaunchpadContent({ renderBridge }) {
             intent={dropHint?.target === member.id ? dropHint.intent : null}
             drag={dragFor({ zone: "group", id: openGroup })}
           />
+        ))}
+      </Box>
+    </Box>
+  ) : null;
+
+  const openSuiteFolder = suiteFolderList.find((folder) => folder.suite.slug === openSuite);
+  const suitePanel = openSuiteFolder ? (
+    <Box
+      key="__suite-panel"
+      sx={{
+        ...FADE,
+        gridColumn: "1 / -1",
+        mt: 0.5,
+        mb: 1.5,
+        p: "18px 20px 12px",
+        borderRadius: "16px",
+        backgroundColor: "background.paper",
+        border: `1px solid ${THEME.border}`,
+      }}
+    >
+      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 1 }}>
+        <Typography variant="h5">{openSuiteFolder.suite.name}</Typography>
+        <Tooltip title={labels.folderClose}>
+          <IconButton size="small" onClick={() => setOpenSuite(null)} aria-label={labels.folderClose} sx={{ color: THEME.textTertiary }}>
+            <CloseIcon fontSize="small" />
+          </IconButton>
+        </Tooltip>
+      </Box>
+      <Box sx={GRID}>
+        {openSuiteFolder.apps.map((entry) => (
+          <AppTile key={entry.id} entry={entry} onOpen={launch} onContextMenu={openMenu} />
         ))}
       </Box>
     </Box>
@@ -983,77 +1014,73 @@ function AppLaunchpadContent({ renderBridge }) {
                   of a folder or out of Pinned. `dropHint` is what the target is
                   told it would become, so the frame appears before the mouse is
                   released. */}
-                {sections.map((section, sectionIndex) => {
-                  const isLast = sectionIndex === sections.length - 1;
-                  const showLabel = section.suite || (section.items.length > 0 && sections.length > 1);
-                  const labelText = section.suite ? section.suite.name : labels.otherApps;
-                  const trailing = isLast
-                    ? [
+                <FlipGrid
+                  signature={[...suiteFolderList.map((folder) => folder.suite.slug), ...loose.map((item) => item.id)].join("|")}
+                  onNode={setGridNode}
+                  sx={zoneSx(dropHint?.zone === "apps")}
+                  {...zoneFor(APPS_ZONE)}
+                >
+                  {withOpenPanels(
+                    [
+                      ...suiteFolderList.map((folder, index) => (
                         <FolderTile
-                          key="__stoneos"
-                          label={labels.folderStoneOS}
-                          entries={platforms}
-                          open={folderOpen}
-                          onToggle={toggleStoneOS}
-                          index={layout.items.length + 1}
-                        />,
-                        <GetMoreTile
-                          key="__more"
-                          label={labels.getMore}
-                          onClick={() => goStore()}
-                          index={layout.items.length + 2}
-                        />,
-                      ]
-                    : [];
-                  const openGroupAt = section.items.findIndex((item) => item.id === openGroup);
-
-                  return (
-                    <Box key={section.key} sx={{ mt: sectionIndex === 0 ? 0 : 3 }}>
-                      {showLabel && <SuiteLabel index={sectionIndex + 1}>{labelText}</SuiteLabel>}
-                      <FlipGrid
-                        signature={section.items.map((item) => item.id).join("|")}
-                        onNode={sectionIndex === 0 ? setGridNode : undefined}
-                        sx={zoneSx(dropHint?.zone === "apps")}
-                        {...zoneFor(APPS_ZONE)}
-                      >
-                        {withOpenPanels(
-                          [
-                            ...section.items.map((item, index) =>
-                              item.kind === "group" ? (
-                                <GroupTile
-                                  key={item.id}
-                                  group={item}
-                                  open={openGroup === item.id}
-                                  onToggle={() => toggleGroup(item.id)}
-                                  onContextMenu={openMenu}
-                                  index={index + 1}
-                                  intent={dropHint?.target === item.id ? dropHint.intent : null}
-                                  drag={dragFor(APPS_ZONE)}
-                                />
-                              ) : (
-                                <AppTile
-                                  key={item.id}
-                                  entry={item}
-                                  onOpen={launch}
-                                  onContextMenu={openMenu}
-                                  index={index + 1}
-                                  intent={dropHint?.target === item.id ? dropHint.intent : null}
-                                  drag={dragFor(APPS_ZONE)}
-                                />
-                              )
-                            ),
-                            ...trailing,
-                          ],
-                          [
-                            openGroupAt >= 0 ? { at: openGroupAt, panel: groupPanel } : null,
-                            isLast && folderOpen ? { at: section.items.length, panel: stoneOSPanel } : null,
-                          ],
-                          columns
-                        )}
-                      </FlipGrid>
-                    </Box>
-                  );
-                })}
+                          key={`suite:${folder.suite.slug}`}
+                          label={folder.suite.name}
+                          entries={folder.apps}
+                          open={openSuite === folder.suite.slug}
+                          onToggle={() => toggleSuite(folder.suite.slug)}
+                          index={index + 1}
+                        />
+                      )),
+                      ...loose.map((item, index) =>
+                        item.kind === "group" ? (
+                          <GroupTile
+                            key={item.id}
+                            group={item}
+                            open={openGroup === item.id}
+                            onToggle={() => toggleGroup(item.id)}
+                            onContextMenu={openMenu}
+                            index={suiteFolderList.length + index + 1}
+                            intent={dropHint?.target === item.id ? dropHint.intent : null}
+                            drag={dragFor(APPS_ZONE)}
+                          />
+                        ) : (
+                          <AppTile
+                            key={item.id}
+                            entry={item}
+                            onOpen={launch}
+                            onContextMenu={openMenu}
+                            index={suiteFolderList.length + index + 1}
+                            intent={dropHint?.target === item.id ? dropHint.intent : null}
+                            drag={dragFor(APPS_ZONE)}
+                          />
+                        )
+                      ),
+                      <FolderTile
+                        key="__stoneos"
+                        label={labels.folderStoneOS}
+                        entries={platforms}
+                        open={folderOpen}
+                        onToggle={toggleStoneOS}
+                        index={layout.items.length + 1}
+                      />,
+                      <GetMoreTile
+                        key="__more"
+                        label={labels.getMore}
+                        onClick={() => goStore()}
+                        index={layout.items.length + 2}
+                      />,
+                    ],
+                    [
+                      openSuiteFolder ? { at: suiteFolderList.indexOf(openSuiteFolder), panel: suitePanel } : null,
+                      openGroup
+                        ? { at: suiteFolderList.length + loose.findIndex((item) => item.id === openGroup), panel: groupPanel }
+                        : null,
+                      folderOpen ? { at: suiteFolderList.length + loose.length, panel: stoneOSPanel } : null,
+                    ],
+                    columns
+                  )}
+                </FlipGrid>
               </Box>
 
               {apps.length === 0 && !hasError && (

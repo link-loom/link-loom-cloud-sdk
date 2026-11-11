@@ -35,25 +35,30 @@ export const primarySuiteByAppSlug = (suites) => {
   return primary;
 };
 
-/** The slug a launchpad item answers to: an app's own, or its folder's first app. */
-const slugOf = (item) => (item.kind === "group" ? item.members?.[0]?.slug : item.slug);
-
 /**
- * Splits launchpad items (apps and the folders people made, in the order they chose) into one
- * section per suite, suites in catalog order, and a last section for what belongs to none. Sections
- * without items are dropped, except the last one, which is always there to carry the trailing tiles.
+ * Splits the launchpad's top-level items into one folder per suite that has installed apps (suites in
+ * catalog order, the apps of each in the order the person arranged them) and the loose rest: apps in
+ * no suite, and the folders people made themselves, which stay as they are.
  */
-export const sectionsBySuite = ({ items, suites }) => {
+export const suiteFolders = ({ items, suites }) => {
   const primary = primarySuiteByAppSlug(suites);
-  const sections = orderSuites(suites).map((suite) => ({ key: suite.slug, suite, items: [] }));
-  const bySuiteSlug = new Map(sections.map((section) => [section.key, section]));
-  const others = { key: "__other", suite: null, items: [] };
+  const appsBySuite = new Map();
+  const loose = [];
 
   items.forEach((item) => {
-    const suite = primary.get(slugOf(item));
-    const section = suite ? bySuiteSlug.get(suite.slug) : others;
-    section.items.push(item);
+    const suite = item.kind === "group" ? null : primary.get(item.slug);
+
+    if (!suite) {
+      loose.push(item);
+      return;
+    }
+
+    appsBySuite.set(suite.slug, [...(appsBySuite.get(suite.slug) || []), item]);
   });
 
-  return [...sections.filter((section) => section.items.length > 0), others];
+  const folders = orderSuites(suites)
+    .filter((suite) => appsBySuite.has(suite.slug))
+    .map((suite) => ({ suite, apps: appsBySuite.get(suite.slug) }));
+
+  return { folders, loose };
 };

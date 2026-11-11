@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { localizeSuite, orderSuites, primarySuiteByAppSlug, sectionsBySuite } from "../src/features/app-engine/suites/suite.utils.js";
+import { localizeSuite, orderSuites, primarySuiteByAppSlug, suiteFolders } from "../src/features/app-engine/suites/suite.utils.js";
 
 const SUITES = [
   { slug: "finance", name: "Finance", display_order: 2, apps: [{ app_slug: "stoneos-billing" }, { app_slug: "stoneos-crm" }] },
@@ -33,24 +33,24 @@ test("an app in two suites belongs to the first one in catalog order", () => {
   assert.equal(primarySuiteByAppSlug(SUITES).get("stoneos-billing").slug, "finance");
 });
 
-test("the launchpad splits its items by suite, keeps their order, and ends with the apps of none", () => {
+test("the launchpad makes one folder per suite with installed apps and leaves the rest loose", () => {
   const items = [
     { id: "a", kind: "app", slug: "stoneos-billing" },
     { id: "b", kind: "app", slug: "stoneos-crm" },
     { id: "g", kind: "group", members: [{ slug: "stoneos-billing" }] },
     { id: "c", kind: "app", slug: "stoneos-notes" },
   ];
-  const sections = sectionsBySuite({ items, suites: SUITES });
+  const { folders, loose } = suiteFolders({ items, suites: SUITES });
 
-  assert.deepEqual(sections.map((section) => [section.key, section.items.map((item) => item.id)]), [
+  assert.deepEqual(folders.map((folder) => [folder.suite.slug, folder.apps.map((item) => item.id)]), [
     ["commercial", ["b"]],
-    ["finance", ["a", "g"]],
-    ["__other", ["c"]],
+    ["finance", ["a"]],
   ]);
+  assert.deepEqual(loose.map((item) => item.id), ["g", "c"]);
 });
 
-test("without suites everything lands in the closing section", () => {
-  const sections = sectionsBySuite({ items: [{ id: "a", kind: "app", slug: "x" }], suites: [] });
-  assert.deepEqual(sections.map((section) => section.key), ["__other"]);
-  assert.equal(sections[0].items.length, 1);
+test("without suites everything stays loose", () => {
+  const { folders, loose } = suiteFolders({ items: [{ id: "a", kind: "app", slug: "x" }], suites: [] });
+  assert.equal(folders.length, 0);
+  assert.equal(loose.length, 1);
 });
