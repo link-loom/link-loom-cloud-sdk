@@ -327,14 +327,14 @@ function SupportCenterInner({
  * components: { CognitiveEntry, ChatBubble, SystemResponse } }` — because the assistant runs on the
  * host's AI platform; without it the center offers no assistant. `renderBridge(subPageId, props)`
  * returns what the host wants rendered next to a sub-page (its Command Center context). `baseUrl` is
- * the Link Loom Cloud backend and `environment` the label printed in diagnostics; they fall back to the
+ * the Link Loom Cloud backend, `getHeaders()` returns the identity headers of the caller (the routes are protected) and `environment` the label printed in diagnostics; they fall back to the
  * host's Vite variables (`VITE_LOOM_CLOUD_BACKEND_URL`, `VITE_APP_BLACKWOOD_APPS_ENVIRONMENT`).
  */
-function SupportCenterLayout({ baseUrl, locale = "en", labels, environment, ...centerProps }) {
+function SupportCenterLayout({ baseUrl, getHeaders, locale = "en", labels, environment, ...centerProps }) {
   const copy = useMemo(() => mergeDefaults(SUPPORT_CENTER_LABELS[locale] || SUPPORT_CENTER_LABELS.en, labels), [locale, labels]);
 
   return (
-    <SupportSDKProvider baseUrl={baseUrl}>
+    <SupportSDKProvider baseUrl={baseUrl} getHeaders={getHeaders}>
       {/* Nothing else lifts the host's loading overlay on a hard load into a support route, and it must
           sit outside the inner component's loading state so it lifts before the data arrives. */}
       <OnPageLoaded />

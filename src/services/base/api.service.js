@@ -32,7 +32,9 @@ export default class BaseApi {
     }
 
     const mergedSettings = { ...this.settings, ...settings };
-    headers = { ...headers, ...(settings?.headers || {}) };
+    // A host that protects its routes injects the identity headers of the caller (token, organization).
+    const injectedHeaders = typeof this.settings?.getHeaders === "function" ? this.settings.getHeaders() : {};
+    headers = { ...headers, ...injectedHeaders, ...(settings?.headers || {}) };
 
     this.client = axios.create({
       baseURL: this.api_url,

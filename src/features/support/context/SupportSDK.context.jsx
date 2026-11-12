@@ -9,9 +9,9 @@ import SupportQuickGuideService from '../../../services/support/support-quick-gu
 
 const SupportSDKContext = createContext(null);
 
-const SupportSDKProvider = ({ baseUrl, children }) => {
+const SupportSDKProvider = ({ baseUrl, getHeaders, children }) => {
   const services = useMemo(() => {
-    const config = baseUrl ? { baseUrl } : {};
+    const config = { ...(baseUrl ? { baseUrl } : {}), ...(getHeaders ? { getHeaders } : {}) };
 
     return {
       supportNamespaceService: new SupportNamespaceService(config),
@@ -21,7 +21,7 @@ const SupportSDKProvider = ({ baseUrl, children }) => {
       supportIncidentService: new SupportIncidentService(config),
       supportQuickGuideService: new SupportQuickGuideService(config),
     };
-  }, [baseUrl]);
+  }, [baseUrl, getHeaders]);
 
   return (
     <SupportSDKContext.Provider value={services}>
