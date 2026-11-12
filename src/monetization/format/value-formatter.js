@@ -245,3 +245,55 @@ export function fillTemplate(text, values = {}) {
       : String(values[key]),
   );
 }
+
+/**
+ * A plain number grouped for the reader's locale, with a fixed number of decimals when the caller
+ * needs them (the exponent of a currency, for instance).
+ */
+export function formatNumber(value, { locale, digits = 0 } = {}) {
+  const amount = Number(value);
+
+  if (!Number.isFinite(amount)) {
+    return "";
+  }
+
+  try {
+    return new Intl.NumberFormat(resolveLocale(locale), {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    }).format(amount);
+  } catch (error) {
+    return String(amount);
+  }
+}
+
+/**
+ * An amount in minor units as a number with the decimals its currency exponent asks for, no symbol.
+ * The exponent comes from the record (or from References), never from the locale.
+ */
+export function formatAmountMinor(amountMinor, exponent, { locale } = {}) {
+  const digits = Number(exponent) || 0;
+
+  return formatNumber((Number(amountMinor) || 0) / 10 ** digits, { locale, digits });
+}
+
+/**
+ * A date with its time, in the reader's locale.
+ */
+export function formatDateTime(value, { locale } = {}) {
+  if (!value) {
+    return null;
+  }
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return null;
+  }
+
+  try {
+    return new Intl.DateTimeFormat(resolveLocale(locale), { dateStyle: "medium", timeStyle: "short" }).format(date);
+  } catch (error) {
+    return date.toISOString();
+  }
+}
