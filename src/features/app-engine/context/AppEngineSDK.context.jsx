@@ -12,6 +12,7 @@ import AppEngineStoreService from '../../../services/app-engine/app-store/app-st
 import AppEngineAppSuiteService from '../../../services/app-engine/app-suite/app-suite.service';
 import AppEngineAppEntitlementService from '../../../services/app-engine/app-entitlement/app-entitlement.service';
 import { createSessionIdentityHeaders } from '../runtime/shared/loom-identity.client';
+import { createLanguageHeaders } from './app-language.header';
 
 const AppEngineSDKContext = createContext(null);
 
@@ -27,7 +28,7 @@ const AppEngineSDKProvider = ({ baseUrl, children }) => {
     const config = baseUrl ? { baseUrl } : {};
     const identityConfig = {
       ...config,
-      getHeaders: () => createSessionIdentityHeaders(getTokenRef.current?.()),
+      getHeaders: () => ({ ...createSessionIdentityHeaders(getTokenRef.current?.()), ...createLanguageHeaders() }),
     };
 
     return {
