@@ -1,6 +1,6 @@
 {
   "name": "@link-loom/cloud-sdk",
-  "version": "1.1.2",
+  "version": "1.2.0",
   "description": "SDK for consuming Link Loom Cloud services. Service-to-service clients, React components, and app runtime contract.",
   "publishConfig": {
     "access": "public"
@@ -16,7 +16,8 @@
     "./monetization": {
       "require": "./dist/monetization.cjs.cjs",
       "import": "./dist/monetization.esm.js"
-    }
+    },
+    "./package.json": "./package.json"
   },
   "files": [
     "dist",
@@ -75,6 +76,7 @@
     "luxon": "^3.7.2",
     "marked": "^4.3.0",
     "pptxgenjs": "^4.0.1",
+    "qrcode.react": "^4.2.0",
     "react-hook-form": "^7.88.0",
     "react-markdown": "^10.1.0",
     "react-moveable": "^0.56.0",

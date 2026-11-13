@@ -64,6 +64,7 @@ export const RUNTIME_MODULE_LOADERS = {
   "html-to-image": () => import("html-to-image"),
   rrule: () => import("rrule"),
   "ical.js": () => import("ical.js"),
+  "qrcode.react": () => import("qrcode.react"),
 };
 
 const splitSpecifier = (specifier) => {
