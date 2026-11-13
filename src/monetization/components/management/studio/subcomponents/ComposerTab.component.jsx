@@ -7,6 +7,7 @@ import FeatureRow from "./FeatureRow.component";
 import CardPreview from "./CardPreview.component";
 import SectionIntro from "../../shared/SectionIntro.component";
 import { useMonetizationAdmin } from "../../../../admin/MonetizationAdminContext";
+import { fillTemplate } from "../../../../format/value-formatter";
 import { tint } from "../../../../admin/monetization-admin.theme";
 
 /**
@@ -19,6 +20,8 @@ import { tint } from "../../../../admin/monetization-admin.theme";
  */
 function ComposerTab({ plan, draft, features, resolved, preview, isDirty, validation, onFeatureChange }) {
   const admin = useMonetizationAdmin();
+  const labels = admin.labels.studio;
+  const noFeaturesParts = labels.composerNoFeatures.split("{catalog}");
   // Configs
   const ownBySlug = useMemo(() => {
     const map = new Map();
@@ -59,7 +62,7 @@ function ComposerTab({ plan, draft, features, resolved, preview, isDirty, valida
     for (const feature of features || []) {
       const key = feature.category?.name || "other";
       if (!byGroup.has(key)) {
-        byGroup.set(key, { title: feature.category?.title || "Other", color: feature.category?.color || "#607d8b", rows: [] });
+        byGroup.set(key, { title: feature.category?.title || labels.composerGroupOther, color: feature.category?.color || "#607d8b", rows: [] });
       }
       byGroup.get(key).rows.push(feature);
     }
@@ -68,12 +71,12 @@ function ComposerTab({ plan, draft, features, resolved, preview, isDirty, valida
     for (const inherited of foreignInherited) {
       const key = "inherited";
       if (!byGroup.has(key)) {
-        byGroup.set(key, { title: "Inherited from other products", color: "#7C3AED", rows: [] });
+        byGroup.set(key, { title: labels.composerGroupInherited, color: "#7C3AED", rows: [] });
       }
       byGroup.get(key).rows.push({
         slug: `${inherited.source_product_id}::${inherited.feature_slug}`,
         name: inherited.feature_slug,
-        value_type: { name: inherited.value_type || "quota", title: inherited.value_type || "value" },
+        value_type: { name: inherited.value_type || "quota", title: inherited.value_type || labels.composerValueFallback },
         display_template: "",
         unit: inherited.unit || "",
         foreign_value: inherited,
@@ -81,7 +84,7 @@ function ComposerTab({ plan, draft, features, resolved, preview, isDirty, valida
     }
 
     return Array.from(byGroup.values());
-  }, [features, foreignInherited]);
+  }, [features, foreignInherited, labels]);
 
   const counters = useMemo(() => {
     let on = 0;
@@ -107,7 +110,7 @@ function ComposerTab({ plan, draft, features, resolved, preview, isDirty, valida
           </Typography>
           {draft && (
             <Chip
-              label={`${draft.version} · draft`}
+              label={`${draft.version} · ${labels.composerDraftSuffix}`}
               size="small"
               variant="outlined"
               sx={{ height: 20, fontSize: 10, fontFamily: "monospace", mt: 1 }}
@@ -119,18 +122,18 @@ function ComposerTab({ plan, draft, features, resolved, preview, isDirty, valida
               variant="caption"
               sx={{ textTransform: "uppercase", letterSpacing: "0.06em", fontSize: 10, fontWeight: 600, color: "#9ca3af" }}
             >
-              On this card
+              {labels.composerOnCard}
             </Typography>
             <div className="d-flex justify-content-between mt-1" style={{ fontSize: 12 }}>
-              <span className="text-muted">Granted</span>
+              <span className="text-muted">{labels.composerGranted}</span>
               <span className="fw-semibold">{counters.on}</span>
             </div>
             <div className="d-flex justify-content-between" style={{ fontSize: 12 }}>
-              <span className="text-muted">Crossed out</span>
+              <span className="text-muted">{labels.composerCrossedOut}</span>
               <span className="fw-semibold">{counters.crossed}</span>
             </div>
             <div className="d-flex justify-content-between" style={{ fontSize: 12 }}>
-              <span className="text-muted">Inherited</span>
+              <span className="text-muted">{labels.composerInherited}</span>
               <span className="fw-semibold">{counters.inherited}</span>
             </div>
           </div>
@@ -141,10 +144,10 @@ function ComposerTab({ plan, draft, features, resolved, preview, isDirty, valida
                 variant="caption"
                 sx={{ textTransform: "uppercase", letterSpacing: "0.06em", fontSize: 10, fontWeight: 600, color: "#9ca3af" }}
               >
-                Grants across
+                {labels.composerGrantsAcross}
               </Typography>
               <Typography variant="caption" sx={{ display: "block", fontSize: 11.5, color: "#6b7280" }}>
-                {resolved.covered_product_ids.length} products
+                {fillTemplate(labels.composerProductsCount, { count: resolved.covered_product_ids.length })}
               </Typography>
             </div>
           )}
@@ -192,8 +195,9 @@ function ComposerTab({ plan, draft, features, resolved, preview, isDirty, valida
 
           {!groups.length && (
             <div className="alert alert-secondary text-center border-0 mt-2">
-              This product has no features yet. Define them in the console's <strong>Feature catalog</strong> first — a plan only
-              fills in values.
+              {noFeaturesParts[0]}
+              <strong>{labels.composerFeatureCatalog}</strong>
+              {noFeaturesParts[1]}
             </div>
           )}
         </div>
@@ -217,9 +221,9 @@ function ComposerTab({ plan, draft, features, resolved, preview, isDirty, valida
               mb: 1,
             }}
           >
-            What the customer sees
+            {labels.composerCustomerSees}
           </Typography>
-          <CardPreview plan={preview} isStale={isDirty} emptyLabel="Save the draft to render its card." />
+          <CardPreview plan={preview} isStale={isDirty} emptyLabel={labels.previewEmpty} />
 
           {!!validation.length && (
             <div className="mt-3">
@@ -235,7 +239,7 @@ function ComposerTab({ plan, draft, features, resolved, preview, isDirty, valida
                   mb: 0.5,
                 }}
               >
-                Before publishing
+                {labels.composerBeforePublishing}
               </Typography>
               {validation.map((item) => (
                 <div

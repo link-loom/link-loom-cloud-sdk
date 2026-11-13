@@ -19,24 +19,14 @@ const PlaceholderComponent = () => (
   </Placeholder>
 );
 
-const SCOPE_LABELS = {
-  subscription: "Shared",
-  subject: "Per subject",
-};
-
-const RESET_LABELS = {
-  none: "Never resets",
-  day: "Daily",
-  month: "Monthly",
-  year: "Yearly",
-  cycle: "Per cycle",
-};
-
 /**
  * The feature catalog of one product: everything a plan can allow, limit or count.
  */
 function FeatureList({ productId = "", refreshKey = 0 }) {
   const admin = useMonetizationAdmin();
+  const copy = admin.labels.catalog.featureList;
+  const SCOPE_LABELS = copy.scopes;
+  const RESET_LABELS = copy.resets;
   // Models
   const [entities, setEntities] = useState([]);
   const [entitySelected, setEntitySelected] = useState(null);
@@ -52,31 +42,31 @@ function FeatureList({ productId = "", refreshKey = 0 }) {
   const actions = [
     {
       id: "copy",
-      label: "Copy Actions",
+      label: copy.copyActions,
       type: "group",
       items: [
-        { id: "copy-id", label: "Copy Id" },
-        { id: "copy-metric", label: "Copy metric" },
-        { id: "copy-link", label: "Copy link" },
-        { id: "new-tab", label: "New tab" },
+        { id: "copy-id", label: copy.copyId },
+        { id: "copy-metric", label: copy.copyMetric },
+        { id: "copy-link", label: copy.copyLink },
+        { id: "new-tab", label: copy.newTab },
       ],
     },
-    { id: "edit", icon: <EditIcon className="me-1 text-secondary" fontSize="small" />, label: "Edit", type: "action" },
-    { id: "delete", icon: <DeleteIcon className="me-1 text-secondary" fontSize="small" />, label: "Delete", type: "action" },
+    { id: "edit", icon: <EditIcon className="me-1 text-secondary" fontSize="small" />, label: copy.edit, type: "action" },
+    { id: "delete", icon: <DeleteIcon className="me-1 text-secondary" fontSize="small" />, label: copy.delete, type: "action" },
   ];
 
   const columns = [
     {
       field: "name",
-      headerName: "Feature",
+      headerName: copy.feature,
       flex: 1.1,
       minWidth: 170,
       renderCell: (params) => <section className="w-100 text-truncate fw-semibold">{params.row?.name}</section>,
     },
     {
       field: "metric",
-      headerName: "Metric",
-      renderHeader: () => helpHeader("Metric", admin.labels.help.metric),
+      headerName: copy.metric,
+      renderHeader: () => helpHeader(copy.metric, admin.labels.help.metric),
       flex: 1.2,
       minWidth: 190,
       renderCell: (params) => (
@@ -87,8 +77,8 @@ function FeatureList({ productId = "", refreshKey = 0 }) {
     },
     {
       field: "value_type",
-      headerName: "Kind",
-      renderHeader: () => helpHeader("Kind", admin.labels.help.valueType),
+      headerName: copy.kind,
+      renderHeader: () => helpHeader(copy.kind, admin.labels.help.valueType),
       flex: 0.7,
       minWidth: 110,
       renderCell: (params) => {
@@ -112,20 +102,20 @@ function FeatureList({ productId = "", refreshKey = 0 }) {
     },
     {
       field: "quota_scope",
-      headerName: "Allowance",
-      renderHeader: () => helpHeader("Allowance", admin.labels.help.quotaScope),
+      headerName: copy.allowance,
+      renderHeader: () => helpHeader(copy.allowance, admin.labels.help.quotaScope),
       flex: 0.7,
       minWidth: 110,
       renderCell: (params) => (
         <section className="w-100" style={{ fontSize: 12 }}>
-          {SCOPE_LABELS[params.row?.quota_scope] || "Shared"}
+          {SCOPE_LABELS[params.row?.quota_scope] || SCOPE_LABELS.subscription}
         </section>
       ),
     },
     {
       field: "reset_period",
-      headerName: "Resets",
-      renderHeader: () => helpHeader("Resets", admin.labels.help.resetPeriod),
+      headerName: copy.resets,
+      renderHeader: () => helpHeader(copy.resets, admin.labels.help.resetPeriod),
       flex: 0.6,
       minWidth: 100,
       renderCell: (params) => (
@@ -136,7 +126,7 @@ function FeatureList({ productId = "", refreshKey = 0 }) {
     },
     {
       field: "display_order",
-      headerName: "Order",
+      headerName: copy.order,
       flex: 0.4,
       minWidth: 70,
       renderCell: (params) => (
@@ -147,7 +137,7 @@ function FeatureList({ productId = "", refreshKey = 0 }) {
     },
     {
       field: "actions",
-      headerName: "Actions",
+      headerName: copy.actions,
       type: "string",
       sortable: false,
       disableColumnMenu: true,
@@ -166,29 +156,29 @@ function FeatureList({ productId = "", refreshKey = 0 }) {
         setActiveModal("manage");
         break;
       case "delete": {
-        const confirmed = window.confirm(`Delete "${entity?.name}"? Plans that grant it will show the metric string instead.`);
+        const confirmed = window.confirm(copy.confirmDelete.replace("{name}", entity?.name));
         if (!confirmed) return;
 
         const response = await deleteEntityRecord({ service: admin.services.feature, payload: { id: entity.id } });
         if (!response?.success) {
-          openSnackbar(response?.message || "The feature could not be deleted.", "error");
+          openSnackbar(response?.message || copy.theFeatureCouldNotBe, "error");
           return;
         }
-        openSnackbar("Feature deleted.", "success");
+        openSnackbar(copy.featureDeleted, "success");
         initializeComponent();
         break;
       }
       case "copy-id":
         navigator.clipboard.writeText(entity?.id || "");
-        openSnackbar("Id copied!", "success");
+        openSnackbar(copy.idCopied, "success");
         break;
       case "copy-metric":
         navigator.clipboard.writeText(entity?.metric || entity?.slug || "");
-        openSnackbar("Metric copied — paste it into the reporting code.", "success");
+        openSnackbar(copy.metricCopiedPasteItInto, "success");
         break;
       case "copy-link":
         navigator.clipboard.writeText(admin.absoluteHrefFor(catalogTarget));
-        openSnackbar("Link copied!", "success");
+        openSnackbar(copy.linkCopied, "success");
         break;
       case "new-tab":
         window.open(admin.hrefFor(catalogTarget), "_blank");
@@ -203,7 +193,7 @@ function FeatureList({ productId = "", refreshKey = 0 }) {
     if (!response?.success) {
       return;
     }
-    openSnackbar("Feature saved.", "success");
+    openSnackbar(copy.featureSaved, "success");
     initializeComponent();
   };
 
@@ -266,7 +256,7 @@ function FeatureList({ productId = "", refreshKey = 0 }) {
           }}
         >
           <AddIcon fontSize="small" sx={{ mr: 0.5, fontSize: 16 }} />
-          Define feature
+          {copy.defineFeature}
         </Button>
       </section>
 
@@ -274,14 +264,15 @@ function FeatureList({ productId = "", refreshKey = 0 }) {
         <PlaceholderComponent />
       ) : !productId ? (
         <div className="alert alert-secondary text-center border-0 w-75 mx-auto">
-          Features live inside a <strong>product</strong> — open one from the products list to manage its catalog.
+          {copy.noProductLead} <strong>{copy.noProductEmphasis}</strong>{copy.noProductTail}
         </div>
       ) : !entities.length ? (
         <div className="alert alert-secondary text-center border-0 w-75 mx-auto">
-          No features <strong>yet</strong>. Define the first thing a plan of this product can allow, limit or count.
+          {copy.emptyLead} <strong>{copy.emptyEmphasis}</strong>{copy.emptyTail}
         </div>
       ) : (
         <DataGrid
+          locale={admin.language}
           columns={columns}
           rows={entities}
           actions={actions}

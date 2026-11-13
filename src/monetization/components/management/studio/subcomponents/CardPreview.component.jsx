@@ -9,8 +9,9 @@ import { useMonetizationAdmin } from "../../../../admin/MonetizationAdminContext
  * The customer's card, drawn from the server's own rendering of this plan. Nothing here interprets
  * a value — every line arrives already worded, which is what makes this preview a promise.
  */
-function CardPreview({ plan = null, isStale = false, emptyLabel = "Nothing to preview yet." }) {
+function CardPreview({ plan = null, isStale = false, emptyLabel = "" }) {
   const admin = useMonetizationAdmin();
+  const labels = admin.labels.studio;
   const THEME_COLORS = admin.theme;
   const formatAmount = (price) => {
     if (!price) return "";
@@ -24,20 +25,20 @@ function CardPreview({ plan = null, isStale = false, emptyLabel = "Nothing to pr
     return (
       <div className="text-center py-4">
         <Typography variant="caption" sx={{ color: "#9ca3af" }}>
-          {emptyLabel}
+          {emptyLabel || labels.cardEmpty}
         </Typography>
       </div>
     );
   }
 
   const highlighted = plan.card_variant === "highlighted" || plan.is_highlighted;
-  const suffix = plan.price?.display_suffix?.en || "";
+  const suffix = plan.price?.display_suffix?.[admin.locale] || plan.price?.display_suffix?.en || "";
 
   return (
     <div style={{ position: "relative" }}>
       {isStale && (
         <Chip
-          label="Save to refresh"
+          label={labels.cardSaveToRefresh}
           size="small"
           sx={{
             position: "absolute",
@@ -79,7 +80,7 @@ function CardPreview({ plan = null, isStale = false, emptyLabel = "Nothing to pr
               sx={{ height: 18, fontSize: 10, bgcolor: THEME_COLORS.brandPrimary, color: "#fff" }}
             />
           )}
-          {plan.is_draft_preview && <Chip label="draft" size="small" variant="outlined" sx={{ height: 18, fontSize: 10 }} />}
+          {plan.is_draft_preview && <Chip label={labels.cardDraft} size="small" variant="outlined" sx={{ height: 18, fontSize: 10 }} />}
         </div>
 
         <Typography variant="h5" component="p" sx={{ fontWeight: 700, color: "#111827", m: 0 }}>
@@ -111,7 +112,7 @@ function CardPreview({ plan = null, isStale = false, emptyLabel = "Nothing to pr
               : { borderColor: THEME_COLORS.brandPrimary, color: THEME_COLORS.brandPrimary }),
           }}
         >
-          {plan.cta?.label || "Choose this plan"}
+          {plan.cta?.label || labels.cardDefaultCta}
         </Button>
 
         <Divider sx={{ mb: 1 }} />
@@ -142,7 +143,7 @@ function CardPreview({ plan = null, isStale = false, emptyLabel = "Nothing to pr
           ))}
           {!(plan.features || []).length && (
             <Typography variant="caption" sx={{ color: "#9ca3af" }}>
-              No features on the card yet.
+              {labels.cardNoFeatures}
             </Typography>
           )}
         </div>

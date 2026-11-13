@@ -27,6 +27,7 @@ function FeatureManage({
   setIsOpen = () => {},
 }) {
   const admin = useMonetizationAdmin();
+  const copy = admin.labels.catalog.featureManage;
   const THEME_COLORS = admin.theme;
   // Models
   const isEdit = Boolean(entitySelected?.id);
@@ -56,16 +57,16 @@ function FeatureManage({
     () =>
       Object.values(
         catalogs?.value_types || {
-          quota: { name: "quota", title: "Allowance", color: "#ef6c00" },
-          limit: { name: "limit", title: "Ceiling", color: "#c62828" },
-          boolean: { name: "boolean", title: "On or off", color: "#1976d2" },
-          duration: { name: "duration", title: "Duration", color: "#00796b" },
-          enum: { name: "enum", title: "Choice", color: "#7b1fa2" },
-          descriptive: { name: "descriptive", title: "Words only", color: "#546e7a" },
-          metered: { name: "metered", title: "Counted", color: "#5d4037" },
+          quota: { name: "quota", title: copy.allowance, color: "#ef6c00" },
+          limit: { name: "limit", title: copy.ceiling, color: "#c62828" },
+          boolean: { name: "boolean", title: copy.onOrOff, color: "#1976d2" },
+          duration: { name: "duration", title: copy.duration, color: "#00796b" },
+          enum: { name: "enum", title: copy.choice, color: "#7b1fa2" },
+          descriptive: { name: "descriptive", title: copy.wordsOnly, color: "#546e7a" },
+          metered: { name: "metered", title: copy.counted, color: "#5d4037" },
         }
       ),
-    [catalogs]
+    [catalogs, copy]
   );
   const categories = useMemo(() => Object.values(catalogs?.categories || {}), [catalogs]);
 
@@ -84,12 +85,12 @@ function FeatureManage({
     event.preventDefault();
 
     if (!productId && !isEdit) {
-      openSnackbar("This screen needs a product — open one from the products list first.", "error");
+      openSnackbar(copy.thisScreenNeedsAProduct, "error");
       return;
     }
 
     if (!name.trim() || !slug.trim()) {
-      openSnackbar("Give the feature a name.", "error");
+      openSnackbar(copy.giveTheFeatureAName, "error");
       return;
     }
 
@@ -127,7 +128,7 @@ function FeatureManage({
     setIsLoading(false);
 
     if (!response || !response.success) {
-      openSnackbar(response?.message || "The feature could not be saved.", "error");
+      openSnackbar(response?.message || copy.theFeatureCouldNotBe, "error");
       return;
     }
 
@@ -138,23 +139,23 @@ function FeatureManage({
   // Live sample of the card line, so the author sees the sentence while shaping the template.
   const sampleLine = (template || "")
     .replace(/\{value\}/g, "25,000")
-    .replace(/\{unit_plural\}/g, unitPlural || unit || "units")
-    .replace(/\{unit\}/g, unit || "unit")
+    .replace(/\{unit_plural\}/g, unitPlural || unit || copy.sampleUnits)
+    .replace(/\{unit\}/g, unit || copy.sampleUnit)
     .replace(/\{period\}/g, resetMode)
     .replace(/\s+/g, " ")
     .trim();
 
   // Render
   return (
-    <div style={{ width: "min(680px, 92vw)", margin: "0 auto" }}>
+    <div style={{ width: "min(760px, 94vw)", margin: "0 auto" }}>
       <section className="card mb-0">
         <header
           className="d-flex align-items-center justify-content-between"
           style={{ padding: "12px 60px 10px 24px", borderBottom: "1px solid #eef0f2" }}
         >
-          <small className="text-muted">
-            Feature catalog / <span className="text-dark fw-semibold">{name || "New feature"}</span>
-          </small>
+          <h2 className="m-0" style={{ fontSize: 18, fontWeight: 600 }}>
+            {name || copy.newFeature}
+          </h2>
         </header>
 
         <form onSubmit={onSubmit}>
@@ -162,10 +163,10 @@ function FeatureManage({
             <TextField
               fullWidth
               autoFocus={!isEdit}
-              label="Name"
+              label={copy.name}
               value={name}
               onChange={(event) => onNameChange(event.target.value)}
-              placeholder="Workflow runs"
+              placeholder={copy.workflowRuns}
               InputProps={{ endAdornment: helpAdornment(admin.labels.help.feature) }}
             />
           </section>
@@ -176,7 +177,7 @@ function FeatureManage({
                 <TextField
                   fullWidth
                   size="small"
-                  label="Metric — the word programs send"
+                  label={copy.metricTheWordProgramsSend}
                   value={slug}
                   disabled={isEdit}
                   onChange={(event) => {
@@ -192,7 +193,7 @@ function FeatureManage({
                   fullWidth
                   size="small"
                   disabled={isEdit}
-                  label="What kind of thing is it"
+                  label={copy.whatKindOfThingIs}
                   value={valueType}
                   onChange={(event) => setValueType(event.target.value)}
                   InputProps={{ endAdornment: helpAdornment(admin.labels.help.valueType) }}
@@ -218,56 +219,56 @@ function FeatureManage({
                     <TextField
                       fullWidth
                       size="small"
-                      label="Unit"
+                      label={copy.unit}
                       value={unit}
                       onChange={(event) => setUnit(event.target.value)}
-                      placeholder="run"
+                      placeholder={copy.run}
                     />
                   </div>
                   <div className="col-6 col-xl-3 px-1">
                     <TextField
                       fullWidth
                       size="small"
-                      label="Plural"
+                      label={copy.plural}
                       value={unitPlural}
                       onChange={(event) => setUnitPlural(event.target.value)}
-                      placeholder="runs"
+                      placeholder={copy.runs}
                     />
                   </div>
                   <div className="col-6 col-xl-3 px-1">
                     <SelectField
                       fullWidth
                       size="small"
-                      label="Resets"
+                      label={copy.resets}
                       value={resetMode}
                       onChange={(event) => setResetMode(event.target.value)}
                       InputProps={{ endAdornment: helpAdornment(admin.labels.help.resetPeriod) }}
                     >
-                      <MenuItem value="none">Never — a fixed ceiling</MenuItem>
-                      <MenuItem value="day">Every day</MenuItem>
-                      <MenuItem value="month">Every month</MenuItem>
-                      <MenuItem value="year">Every year</MenuItem>
-                      <MenuItem value="cycle">Every billing cycle</MenuItem>
+                      <MenuItem value="none">{copy.neverAFixedCeiling}</MenuItem>
+                      <MenuItem value="day">{copy.everyDay}</MenuItem>
+                      <MenuItem value="month">{copy.everyMonth}</MenuItem>
+                      <MenuItem value="year">{copy.everyYear}</MenuItem>
+                      <MenuItem value="cycle">{copy.everyBillingCycle}</MenuItem>
                     </SelectField>
                   </div>
                   <div className="col-6 col-xl-3 px-1">
                     <SelectField
                       fullWidth
                       size="small"
-                      label="Whose allowance"
+                      label={copy.whoseAllowance}
                       value={quotaScope}
                       onChange={(event) => setQuotaScope(event.target.value)}
                       InputProps={{ endAdornment: helpAdornment(admin.labels.help.quotaScope) }}
                     >
-                      <MenuItem value="subscription">Shared by the subscriber</MenuItem>
-                      <MenuItem value="subject">Per subject</MenuItem>
+                      <MenuItem value="subscription">{copy.sharedByTheSubscriber}</MenuItem>
+                      <MenuItem value="subject">{copy.perSubject}</MenuItem>
                     </SelectField>
                   </div>
                   <div className="col-6 col-xl-4 px-1">
                     <SelectField
                       fullWidth
                       size="small"
-                      label="At the ceiling"
+                      label={copy.atTheCeiling}
                       value={onExceed}
                       onChange={(event) => {
                         setOnExceed(event.target.value);
@@ -275,10 +276,10 @@ function FeatureManage({
                       }}
                       InputProps={{ endAdornment: helpAdornment(admin.labels.help.enforcement) }}
                     >
-                      <MenuItem value="block">Stop</MenuItem>
-                      <MenuItem value="overage">Allow and bill the extra</MenuItem>
-                      <MenuItem value="throttle">Make it wait</MenuItem>
-                      <MenuItem value="observe">Just count</MenuItem>
+                      <MenuItem value="block">{copy.stop}</MenuItem>
+                      <MenuItem value="overage">{copy.allowAndBillTheExtra}</MenuItem>
+                      <MenuItem value="throttle">{copy.makeItWait}</MenuItem>
+                      <MenuItem value="observe">{copy.justCount}</MenuItem>
                     </SelectField>
                   </div>
                 </>
@@ -289,10 +290,10 @@ function FeatureManage({
                   <TextField
                     fullWidth
                     size="small"
-                    label="Choices, separated by commas"
+                    label={copy.choicesSeparatedByCommas}
                     value={optionsText}
                     onChange={(event) => setOptionsText(event.target.value)}
-                    placeholder="community, email, priority"
+                    placeholder={copy.communityEmailPriority}
                   />
                 </div>
               )}
@@ -301,10 +302,10 @@ function FeatureManage({
                 <TextField
                   fullWidth
                   size="small"
-                  label="How it reads on the card"
+                  label={copy.howItReadsOnThe}
                   value={template}
                   onChange={(event) => setTemplate(event.target.value)}
-                  placeholder="{value} {unit_plural} / month included"
+                  placeholder={copy.valueUnitPluralMonthIncluded}
                   InputProps={{ endAdornment: helpAdornment(admin.labels.help.displayTemplate) }}
                 />
               </div>
@@ -313,7 +314,7 @@ function FeatureManage({
                   fullWidth
                   size="small"
                   type="number"
-                  label="Order on the card"
+                  label={copy.orderOnTheCard}
                   value={displayOrder}
                   onChange={(event) => setDisplayOrder(event.target.value)}
                   InputProps={{ endAdornment: helpAdornment(admin.labels.help.displayOrder) }}
@@ -324,10 +325,10 @@ function FeatureManage({
                   <TextField
                     fullWidth
                     size="small"
-                    label="How it reads when unlimited"
+                    label={copy.howItReadsWhenUnlimited}
                     value={templateUnlimited}
                     onChange={(event) => setTemplateUnlimited(event.target.value)}
-                    placeholder="Unlimited {unit_plural}"
+                    placeholder={copy.unlimitedUnitPlural}
                   />
                 </div>
               )}
@@ -347,7 +348,7 @@ function FeatureManage({
             style={{ borderTop: "1px solid #eef0f2" }}
           >
             <Button onClick={() => setIsOpen(false)} sx={{ textTransform: "none", color: THEME_COLORS.textMuted }}>
-              Cancel
+              {copy.cancel}
             </Button>
             <Button
               type="submit"
@@ -362,7 +363,7 @@ function FeatureManage({
                 "&:hover": { backgroundColor: THEME_COLORS.success },
               }}
             >
-              {isEdit ? "Save changes" : "Define feature"}
+              {isEdit ? copy.saveChanges : copy.defineFeature}
             </Button>
           </footer>
         </form>

@@ -31,6 +31,7 @@ import SectionIntro from "../shared/SectionIntro.component";
 import { fetchMultipleEntities, updateEntityRecord } from "../../../../services/utils/entityServiceAdapter";
 import AdminLink from "../shared/AdminLink.component";
 import { useMonetizationAdmin, withMonetizationAdmin } from "../../../admin/MonetizationAdminContext";
+import { fillTemplate } from "../../../format/value-formatter";
 import { tint } from "../../../admin/monetization-admin.theme";
 
 const VALID_TABS = ["composer", "composition", "pricing", "preview", "versions"];
@@ -57,6 +58,8 @@ const getTabFromHash = () => {
 function PlanStudio({ planId = "" }) {
   const admin = useMonetizationAdmin();
   const THEME_COLORS = admin.theme;
+  const labels = admin.labels.studio;
+  const frozenParts = labels.frozen.split("{versions}");
   // Hooks
 
   // Models
@@ -87,7 +90,7 @@ function PlanStudio({ planId = "" }) {
   const changeTab = useCallback(
     (tab) => {
       if (isDirty && (activeTab === "composer" || activeTab === "composition" || activeTab === "pricing")) {
-        const confirmed = window.confirm("You have unsaved changes. Leave this tab and lose them?");
+        const confirmed = window.confirm(labels.unsavedLeave);
         if (!confirmed) return;
         // "Lose them" must mean it: restore the last loaded/saved copy, not just clear the flag —
         // otherwise the divergent draft silently rides along into the next save.
@@ -191,8 +194,8 @@ function PlanStudio({ planId = "" }) {
         features: draft.features || [],
         composition: draft.composition || { includes: [] },
         prices: draft.prices || [],
-        currency: draft.currency || "COP",
-        currency_exponent: draft.currency_exponent ?? 0,
+        currency: draft.currency || admin.currency,
+        currency_exponent: draft.currency_exponent ?? admin.minorUnits ?? 0,
         collection_policy: draft.collection_policy || null,
       },
     });
@@ -200,13 +203,13 @@ function PlanStudio({ planId = "" }) {
     setIsSaving(false);
 
     if (!response?.success) {
-      openSnackbar(response?.message || "The draft could not be saved.", "error");
+      openSnackbar(response?.message || labels.saveFailed, "error");
       return;
     }
 
     setIsDirty(false);
     pristineDraftRef.current = JSON.stringify(draft);
-    openSnackbar("Draft saved.", "success");
+    openSnackbar(labels.saved, "success");
     await refreshPreviewAndResolve(draft.id);
   };
 
@@ -219,7 +222,7 @@ function PlanStudio({ planId = "" }) {
     const response = await updateEntityRecord({ service: admin.services.plan, payload: { id: plan.id, name: nextName } });
 
     if (!response?.success) {
-      openSnackbar("The plan could not be renamed.", "error");
+      openSnackbar(labels.renameFailed, "error");
       return;
     }
 
@@ -240,19 +243,19 @@ function PlanStudio({ planId = "" }) {
 
     for (const price of draft.prices || []) {
       if (!Number.isFinite(price?.amount_minor)) {
-        items.push({ severity: "error", message: `The ${price?.cycle || "unnamed"} price has no amount.` });
+        items.push({ severity: "error", message: fillTemplate(labels.priceWithoutAmount, { cycle: price?.cycle || labels.unnamedCycle }) });
       }
     }
 
     for (const value of draft.features || []) {
       const overage = value.overage_price;
       if (overage && !(Number.isInteger(overage.amount_minor) && overage.amount_minor >= 0 && overage.per_quantity >= 1)) {
-        items.push({ severity: "error", message: `"${value.feature_slug}" has an incomplete price for extra usage.` });
+        items.push({ severity: "error", message: fillTemplate(labels.incompleteOverage, { feature: value.feature_slug }) });
       }
     }
 
     if (!(draft.prices || []).length) {
-      items.push({ severity: "warning", message: "No prices yet — the card will show nothing to pay." });
+      items.push({ severity: "warning", message: labels.noPrices });
     }
 
     return items;
@@ -292,9 +295,9 @@ function PlanStudio({ planId = "" }) {
   if (!plan) {
     return (
       <section className="text-center py-5">
-        <p className="text-muted">This plan does not exist.</p>
+        <p className="text-muted">{labels.planNotFound}</p>
         <Button onClick={() => admin.navigateTo({ type: "products" })} sx={{ textTransform: "none" }}>
-          Back to products
+          {labels.backToProducts}
         </Button>
       </section>
     );
@@ -307,8 +310,9 @@ function PlanStudio({ planId = "" }) {
     if (needsDraft) {
       return (
         <div className="alert alert-secondary border-0 text-center w-75 mx-auto mt-4">
-          Nothing here is editable right now — every version of this plan is frozen. Go to <strong>Versions</strong> and start a
-          new draft from the one on sale.
+          {frozenParts[0]}
+          <strong>{labels.tabVersions}</strong>
+          {frozenParts[1]}
         </div>
       );
     }
@@ -339,7 +343,7 @@ function PlanStudio({ planId = "" }) {
                 lead={admin.labels.studioIntro.preview.lead}
                 example={admin.labels.studioIntro.preview.example}
               />
-              <CardPreview plan={preview} isStale={isDirty} emptyLabel="Save the draft to render its card." />
+              <CardPreview plan={preview} isStale={isDirty} emptyLabel={labels.previewEmpty} />
             </div>
           </section>
         );
@@ -370,14 +374,14 @@ function PlanStudio({ planId = "" }) {
           <div className="d-flex flex-column gap-0" style={{ minWidth: 0 }}>
             <Breadcrumbs aria-label="breadcrumb" separator="/" sx={{ fontSize: "11px", mb: 0.5 }}>
               <AdminLink target={{ type: "overview" }} underline="hover" color="inherit">
-                Monetization
+                {labels.breadcrumbRoot}
               </AdminLink>
               <AdminLink
                 target={plan.product_id ? { type: "product", id: plan.product_id, tab: "plans" } : { type: "products" }}
                 underline="hover"
                 color="inherit"
               >
-                {product?.name || "Plans"}
+                {product?.name || labels.breadcrumbPlans}
               </AdminLink>
               <p className="text-dark m-0" style={{ fontSize: "11px" }}>
                 {plan.slug}
@@ -415,16 +419,16 @@ function PlanStudio({ planId = "" }) {
 
               {plan.active_version_id ? (
                 <Chip
-                  label="On sale"
+                  label={labels.onSale}
                   size="small"
                   sx={{ height: 20, fontSize: 10, fontWeight: 600, backgroundColor: tint("#2e7d32", "1A"), color: "#2e7d32" }}
                 />
               ) : (
-                <Chip label="Nothing on sale yet" size="small" variant="outlined" sx={{ height: 20, fontSize: 10 }} />
+                <Chip label={labels.notOnSale} size="small" variant="outlined" sx={{ height: 20, fontSize: 10 }} />
               )}
               {isDirty && (
                 <Chip
-                  label="Unsaved changes"
+                  label={labels.unsavedChanges}
                   size="small"
                   sx={{ height: 20, fontSize: 10, fontWeight: 600, backgroundColor: "#FEF3C7", color: "#92400E" }}
                 />
@@ -448,7 +452,7 @@ function PlanStudio({ planId = "" }) {
                   color: THEME_COLORS.brandPrimary,
                 }}
               >
-                {isSaving ? "Saving…" : "Save draft"}
+                {isSaving ? labels.saving : labels.saveDraft}
               </Button>
             )}
             {draft && (
@@ -459,7 +463,7 @@ function PlanStudio({ planId = "" }) {
                 onClick={() => changeTab("versions")}
                 sx={{ textTransform: "none", fontWeight: 600, fontSize: "13px", backgroundColor: THEME_COLORS.brandPrimary }}
               >
-                Publish…
+                {labels.versionsPublishAction}
               </Button>
             )}
           </div>
@@ -490,11 +494,11 @@ function PlanStudio({ planId = "" }) {
             },
           }}
         >
-          <Tab icon={<TuneIcon sx={{ fontSize: 13 }} />} iconPosition="start" label="Composer" value="composer" />
-          <Tab icon={<AccountTreeIcon sx={{ fontSize: 13 }} />} iconPosition="start" label="Inherits" value="composition" />
-          <Tab icon={<PaymentsIcon sx={{ fontSize: 13 }} />} iconPosition="start" label="Pricing" value="pricing" />
-          <Tab icon={<VisibilityIcon sx={{ fontSize: 13 }} />} iconPosition="start" label="Preview" value="preview" />
-          <Tab icon={<HistoryIcon sx={{ fontSize: 13 }} />} iconPosition="start" label="Versions" value="versions" />
+          <Tab icon={<TuneIcon sx={{ fontSize: 13 }} />} iconPosition="start" label={labels.tabComposer} value="composer" />
+          <Tab icon={<AccountTreeIcon sx={{ fontSize: 13 }} />} iconPosition="start" label={labels.tabComposition} value="composition" />
+          <Tab icon={<PaymentsIcon sx={{ fontSize: 13 }} />} iconPosition="start" label={labels.tabPricing} value="pricing" />
+          <Tab icon={<VisibilityIcon sx={{ fontSize: 13 }} />} iconPosition="start" label={labels.tabPreview} value="preview" />
+          <Tab icon={<HistoryIcon sx={{ fontSize: 13 }} />} iconPosition="start" label={labels.tabVersions} value="versions" />
         </Tabs>
       </div>
 

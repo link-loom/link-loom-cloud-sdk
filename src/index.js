@@ -250,6 +250,8 @@ export { default as MonetizationDispatchService } from './monetization/services/
 export { MonetizationAdminProvider, useMonetizationAdmin, withMonetizationAdmin } from './monetization/admin/MonetizationAdminContext';
 export { MONETIZATION_ADMIN_THEME } from './monetization/admin/monetization-admin.theme';
 export { MONETIZATION_ADMIN_LABELS, resolveAdminLabels } from './monetization/admin/monetization-admin.labels';
+export { default as SectionIntro } from './monetization/components/management/shared/SectionIntro.component';
+export { default as HelpHint, helpAdornment, helpHeader } from './monetization/components/management/shared/HelpHint.component';
 export { default as PlanStudio } from './monetization/components/management/studio/PlanStudio.component';
 export { default as PlanList } from './monetization/components/management/plan/list/PlanList.component';
 export { default as PlanQuickCreate } from './monetization/components/management/plan/quick-actions/create/PlanQuickCreate.component';

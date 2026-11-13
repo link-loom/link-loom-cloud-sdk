@@ -10,14 +10,6 @@ import { useMonetizationAdmin, withMonetizationAdmin } from "../../../../admin/M
 
 
 const MAX_TAX_IDS = 5;
-const OWNER_TYPES = [
-  { name: "organization", title: "Organization" },
-  { name: "user", title: "Person" },
-];
-const LOCALES = [
-  { name: "en", title: "English" },
-  { name: "es", title: "Spanish" },
-];
 
 /**
  * Create or edit a billing profile — here, the issuer of a product's invoices. The same shape serves
@@ -27,6 +19,9 @@ const LOCALES = [
  */
 function BillingProfileManage({ entitySelected = null, suggestedOwnerIdentity = "", onSaved = () => {}, setIsOpen = () => {} }) {
   const admin = useMonetizationAdmin();
+  const copy = admin.labels.catalog.billingProfile;
+  const OWNER_TYPES = ["organization", "user"].map((name) => ({ name, title: copy.ownerTypes[name] }));
+  const LOCALES = ["en", "es"].map((name) => ({ name, title: copy.locales[name] }));
   const THEME_COLORS = admin.theme;
   const countryValue = (code) => (code ? { country: { iso_code: code, name: formatCountry(code, { locale: admin.locale }) } } : null);
 
@@ -60,7 +55,7 @@ function BillingProfileManage({ entitySelected = null, suggestedOwnerIdentity = 
     event.preventDefault();
 
     if (!ownerIdentity.trim()) {
-      openSnackbar("Enter the Veripass identity this profile belongs to.", "error");
+      openSnackbar(copy.enterTheVeripassIdentityThis, "error");
       return;
     }
 
@@ -85,7 +80,7 @@ function BillingProfileManage({ entitySelected = null, suggestedOwnerIdentity = 
 
     if (!response?.success) {
       setFieldErrors(response?.result?.fields || {});
-      openSnackbar(response?.message || "The billing profile could not be saved.", "error");
+      openSnackbar(response?.message || copy.theBillingProfileCouldNot, "error");
       return;
     }
 
@@ -106,16 +101,15 @@ function BillingProfileManage({ entitySelected = null, suggestedOwnerIdentity = 
 
   // Render
   return (
-    <div style={{ width: "min(760px, 92vw)", margin: "0 auto" }}>
+    <div style={{ width: "min(760px, 94vw)", margin: "0 auto" }}>
       <section className="card mb-0">
         <header
           className="d-flex align-items-center justify-content-between"
           style={{ padding: "12px 60px 10px 24px", borderBottom: `1px solid ${THEME_COLORS.borderMuted}` }}
         >
-          <small className="text-muted">
-            Billing profiles /{" "}
-            <span className="text-dark fw-semibold">{legalName || (isEdit ? entitySelected.legal_name : "New issuer")}</span>
-          </small>
+          <h2 className="m-0" style={{ fontSize: 18, fontWeight: 600 }}>
+            {legalName || (isEdit ? entitySelected.legal_name : copy.newIssuer)}
+          </h2>
         </header>
 
         <form onSubmit={onSubmit}>
@@ -125,10 +119,10 @@ function BillingProfileManage({ entitySelected = null, suggestedOwnerIdentity = 
                 <TextField
                   fullWidth
                   autoFocus={!isEdit}
-                  label="Legal name"
+                  label={copy.legalName}
                   value={legalName}
                   onChange={(event) => setLegalName(event.target.value)}
-                  placeholder="Blackwood Stone Holdings, Inc."
+                  placeholder={copy.blackwoodStoneHoldingsInc}
                   error={Boolean(errorFor("legal_name"))}
                   helperText={errorFor("legal_name")}
                   InputProps={{ endAdornment: helpAdornment(admin.labels.help.issuerProfile) }}
@@ -137,10 +131,10 @@ function BillingProfileManage({ entitySelected = null, suggestedOwnerIdentity = 
               <div className="col-12 col-xl-4 px-1">
                 <TextField
                   fullWidth
-                  label="Invoice number prefix"
+                  label={copy.invoiceNumberPrefix}
                   value={invoicePrefix}
                   onChange={(event) => setInvoicePrefix(event.target.value.toUpperCase())}
-                  placeholder="INV"
+                  placeholder={copy.inv}
                   error={Boolean(errorFor("invoice_prefix"))}
                   helperText={errorFor("invoice_prefix")}
                   inputProps={{ style: { fontFamily: "monospace" } }}
@@ -155,11 +149,11 @@ function BillingProfileManage({ entitySelected = null, suggestedOwnerIdentity = 
                 <TextField
                   fullWidth
                   size="small"
-                  label="Veripass identity"
+                  label={copy.veripassIdentity}
                   value={ownerIdentity}
                   disabled={isEdit}
                   onChange={(event) => setOwnerIdentity(event.target.value)}
-                  placeholder="veripass-…"
+                  placeholder={copy.veripass}
                   inputProps={{ style: { fontFamily: "monospace", fontSize: 13 } }}
                 />
               </div>
@@ -167,7 +161,7 @@ function BillingProfileManage({ entitySelected = null, suggestedOwnerIdentity = 
                 <SelectField
                   fullWidth
                   size="small"
-                  label="Kind"
+                  label={copy.kind}
                   value={ownerType}
                   disabled={isEdit}
                   onChange={(event) => setOwnerType(event.target.value)}
@@ -184,14 +178,14 @@ function BillingProfileManage({ entitySelected = null, suggestedOwnerIdentity = 
 
           <section className="p-4" style={{ maxHeight: "55vh", overflowY: "auto" }}>
             <p className="text-muted mb-3" style={{ fontSize: "0.8rem" }}>
-              Contact and address, exactly as they should read on an invoice.
+              {copy.contactAndAddressExactlyAs}
             </p>
             <div className="row g-3 mx-0">
               <div className="col-12 col-xl-6 px-1">
                 <TextField
                   fullWidth
                   size="small"
-                  label="Display name"
+                  label={copy.displayName}
                   value={displayName}
                   onChange={(event) => setDisplayName(event.target.value)}
                 />
@@ -200,7 +194,7 @@ function BillingProfileManage({ entitySelected = null, suggestedOwnerIdentity = 
                 <TextField
                   fullWidth
                   size="small"
-                  label="Billing email"
+                  label={copy.billingEmail}
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
                   error={Boolean(errorFor("email"))}
@@ -211,7 +205,7 @@ function BillingProfileManage({ entitySelected = null, suggestedOwnerIdentity = 
                 <TextField
                   fullWidth
                   size="small"
-                  label="Phone"
+                  label={copy.phone}
                   value={phone}
                   onChange={(event) => setPhone(event.target.value)}
                 />
@@ -220,7 +214,7 @@ function BillingProfileManage({ entitySelected = null, suggestedOwnerIdentity = 
                 <SelectField
                   fullWidth
                   size="small"
-                  label="Invoice language"
+                  label={copy.invoiceLanguage}
                   value={preferredLocale}
                   onChange={(event) => setPreferredLocale(event.target.value)}
                 >
@@ -235,7 +229,7 @@ function BillingProfileManage({ entitySelected = null, suggestedOwnerIdentity = 
                 <TextField
                   fullWidth
                   size="small"
-                  label="Address"
+                  label={copy.address}
                   value={address.line1 || ""}
                   onChange={(event) => patchAddress("line1", event.target.value)}
                   error={Boolean(errorFor("address.line1"))}
@@ -246,7 +240,7 @@ function BillingProfileManage({ entitySelected = null, suggestedOwnerIdentity = 
                 <TextField
                   fullWidth
                   size="small"
-                  label="Suite, floor"
+                  label={copy.suiteFloor}
                   value={address.line2 || ""}
                   onChange={(event) => patchAddress("line2", event.target.value)}
                 />
@@ -255,7 +249,7 @@ function BillingProfileManage({ entitySelected = null, suggestedOwnerIdentity = 
                 <TextField
                   fullWidth
                   size="small"
-                  label="City"
+                  label={copy.city}
                   value={address.city || ""}
                   onChange={(event) => patchAddress("city", event.target.value)}
                   error={Boolean(errorFor("address.city"))}
@@ -266,7 +260,7 @@ function BillingProfileManage({ entitySelected = null, suggestedOwnerIdentity = 
                 <TextField
                   fullWidth
                   size="small"
-                  label="State or region"
+                  label={copy.stateOrRegion}
                   value={address.region || ""}
                   onChange={(event) => patchAddress("region", event.target.value)}
                 />
@@ -275,7 +269,7 @@ function BillingProfileManage({ entitySelected = null, suggestedOwnerIdentity = 
                 <TextField
                   fullWidth
                   size="small"
-                  label="Postal code"
+                  label={copy.postalCode}
                   value={address.postal_code || ""}
                   onChange={(event) => patchAddress("postal_code", event.target.value)}
                   error={Boolean(errorFor("address.postal_code"))}
@@ -284,7 +278,7 @@ function BillingProfileManage({ entitySelected = null, suggestedOwnerIdentity = 
               </div>
               <div className="col-12 col-xl-6 px-1">
                 <CountrySelector
-                  label="Country"
+                  label={copy.country}
                   value={countryValue(address.country)}
                   onChange={({ country }) => {
                     if (country?.iso_code && country.iso_code !== address.country) {
@@ -297,13 +291,13 @@ function BillingProfileManage({ entitySelected = null, suggestedOwnerIdentity = 
             </div>
 
             <p className="text-muted mt-4 mb-2" style={{ fontSize: "0.8rem" }}>
-              Tax IDs
+              {copy.taxIds}
             </p>
             {taxIds.map((taxId, index) => (
               <div key={index} className="d-flex align-items-start gap-2 mb-2 flex-wrap">
                 <SelectField
                   size="small"
-                  label="Type"
+                  label={copy.type}
                   value={taxId.type || ""}
                   onChange={(event) => patchTaxId(index, { type: event.target.value })}
                   error={Boolean(errorFor(`tax_ids.${index}.type`))}
@@ -318,7 +312,7 @@ function BillingProfileManage({ entitySelected = null, suggestedOwnerIdentity = 
                 {taxId.type === "other" && (
                   <TextField
                     size="small"
-                    label="Name"
+                    label={copy.name}
                     value={taxId.label || ""}
                     onChange={(event) => patchTaxId(index, { label: event.target.value })}
                     error={Boolean(errorFor(`tax_ids.${index}.label`))}
@@ -327,7 +321,7 @@ function BillingProfileManage({ entitySelected = null, suggestedOwnerIdentity = 
                 )}
                 <TextField
                   size="small"
-                  label="Number"
+                  label={copy.number}
                   value={taxId.value || ""}
                   onChange={(event) => patchTaxId(index, { value: event.target.value })}
                   error={Boolean(errorFor(`tax_ids.${index}.value`))}
@@ -336,7 +330,7 @@ function BillingProfileManage({ entitySelected = null, suggestedOwnerIdentity = 
                 />
                 <div style={{ flex: "1 1 200px" }}>
                   <CountrySelector
-                    label="Issued in"
+                    label={copy.issuedIn}
                     value={countryValue(taxId.country)}
                     onChange={({ country }) => {
                       if (country?.iso_code && country.iso_code !== taxId.country) {
@@ -360,19 +354,19 @@ function BillingProfileManage({ entitySelected = null, suggestedOwnerIdentity = 
                 onClick={() => setTaxIds((previous) => [...previous, { type: "", value: "", country: address.country || "" }])}
                 sx={{ textTransform: "none", color: THEME_COLORS.brandPrimary }}
               >
-                Add a tax ID
+                {copy.addATaxId}
               </Button>
             )}
 
             <p className="text-muted mt-4 mb-2" style={{ fontSize: "0.8rem" }}>
-              How invoices look
+              {copy.howInvoicesLook}
             </p>
             <div className="row g-3 mx-0">
               <div className="col-12 col-xl-9 px-1">
                 <TextField
                   fullWidth
                   size="small"
-                  label="Logo URL (https)"
+                  label={copy.logoUrlHttps}
                   value={branding.logo_url || ""}
                   onChange={(event) => patchBranding("logo_url", event.target.value)}
                   error={Boolean(errorFor("branding.logo_url"))}
@@ -384,7 +378,7 @@ function BillingProfileManage({ entitySelected = null, suggestedOwnerIdentity = 
                   fullWidth
                   size="small"
                   type="color"
-                  label="Accent"
+                  label={copy.accent}
                   value={branding.accent_color || THEME_COLORS.brandPrimary}
                   onChange={(event) => patchBranding("accent_color", event.target.value)}
                   error={Boolean(errorFor("branding.accent_color"))}
@@ -394,7 +388,7 @@ function BillingProfileManage({ entitySelected = null, suggestedOwnerIdentity = 
                 <TextField
                   fullWidth
                   size="small"
-                  label="Website"
+                  label={copy.website}
                   value={branding.website || ""}
                   onChange={(event) => patchBranding("website", event.target.value)}
                 />
@@ -403,7 +397,7 @@ function BillingProfileManage({ entitySelected = null, suggestedOwnerIdentity = 
                 <TextField
                   fullWidth
                   size="small"
-                  label="Support email"
+                  label={copy.supportEmail}
                   value={branding.support_email || ""}
                   onChange={(event) => patchBranding("support_email", event.target.value)}
                 />
@@ -412,10 +406,10 @@ function BillingProfileManage({ entitySelected = null, suggestedOwnerIdentity = 
                 <TextField
                   fullWidth
                   size="small"
-                  label="Footer"
+                  label={copy.footer}
                   value={branding.footer_text || ""}
                   onChange={(event) => patchBranding("footer_text", event.target.value)}
-                  placeholder="Thank you for your business."
+                  placeholder={copy.thankYouForYourBusiness}
                 />
               </div>
             </div>
@@ -426,7 +420,7 @@ function BillingProfileManage({ entitySelected = null, suggestedOwnerIdentity = 
             style={{ borderTop: `1px solid ${THEME_COLORS.borderMuted}` }}
           >
             <Button onClick={() => setIsOpen(false)} sx={{ textTransform: "none", color: THEME_COLORS.textMuted }}>
-              Cancel
+              {copy.cancel}
             </Button>
             <Button
               type="submit"
@@ -441,7 +435,7 @@ function BillingProfileManage({ entitySelected = null, suggestedOwnerIdentity = 
                 "&:hover": { backgroundColor: THEME_COLORS.success },
               }}
             >
-              {isEdit ? "Save changes" : "Create issuer"}
+              {isEdit ? copy.saveChanges : copy.createIssuer}
             </Button>
           </footer>
         </form>

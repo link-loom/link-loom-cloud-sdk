@@ -149,12 +149,12 @@ export function formatPeriod(start, end, { locale } = {}) {
 }
 
 /**
- * An amount with its currency, e.g. "$19.99 USD" or "$16,000 COP".
+ * An amount with its symbol; a currency other than the base one also carries its ISO code.
  *
  * The ISO code always follows the symbol: "$" alone is ambiguous across dollars and pesos, and a
  * billing screen must never leave a customer guessing which one they owe.
  */
-export function formatMoney(amountMinor, currency, exponent, { locale } = {}) {
+export function formatMoney(amountMinor, currency, exponent, { locale, baseCurrency } = {}) {
   const digits = Number(exponent) || 0;
   const value = (Number(amountMinor) || 0) / 10 ** digits;
 
@@ -170,6 +170,12 @@ export function formatMoney(amountMinor, currency, exponent, { locale } = {}) {
       minimumFractionDigits: digits,
       maximumFractionDigits: digits,
     }).format(value);
+
+    // In the organization's own currency the symbol is enough; any other currency also carries its code.
+    const isBaseCurrency = Boolean(baseCurrency) && baseCurrency === currency;
+    if (isBaseCurrency || formatted.includes(currency)) {
+      return formatted;
+    }
 
     return `${formatted} ${currency}`;
   } catch (error) {

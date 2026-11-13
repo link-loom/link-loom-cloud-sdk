@@ -21,12 +21,14 @@ const slugify = (value) =>
 function PlanQuickCreate({ productId = "", onUpdatedEntity = () => {}, onCreated = null, setIsOpen = () => {} }) {
   const admin = useMonetizationAdmin();
   const THEME_COLORS = admin.theme;
+  const copy = admin.labels.catalog.planQuickCreate;
+  const language = String(admin.locale || "en").slice(0, 2).toLowerCase();
   // Hooks
 
   // Models
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
-  const [taglineEn, setTaglineEn] = useState("");
+  const [tagline, setTagline] = useState("");
   const [cardVariant, setCardVariant] = useState("standard");
   const [isHighlighted, setIsHighlighted] = useState(false);
   const [openStudio, setOpenStudio] = useState(true);
@@ -47,12 +49,12 @@ function PlanQuickCreate({ productId = "", onUpdatedEntity = () => {}, onCreated
     event.preventDefault();
 
     if (!productId) {
-      openSnackbar("This screen needs a product — open one from the products list first.", "error");
+      openSnackbar(copy.needsProduct, "error");
       return;
     }
 
     if (!name.trim() || !slug.trim()) {
-      openSnackbar("Give the plan a name.", "error");
+      openSnackbar(copy.giveName, "error");
       return;
     }
 
@@ -64,17 +66,17 @@ function PlanQuickCreate({ productId = "", onUpdatedEntity = () => {}, onCreated
         product_id: productId,
         name: name.trim(),
         slug: slugify(slug),
-        tagline: taglineEn ? { en: taglineEn } : undefined,
+        tagline: tagline ? { [language]: tagline } : undefined,
         card_variant: isHighlighted ? "highlighted" : cardVariant,
         is_highlighted: isHighlighted,
-        highlight_label: isHighlighted ? { en: "Most popular" } : undefined,
+        highlight_label: isHighlighted ? { [language]: copy.mostPopular } : undefined,
       },
     });
 
     setIsLoading(false);
 
     if (!response || !response.success) {
-      openSnackbar(response?.message || "The plan could not be created.", "error");
+      openSnackbar(response?.message || copy.couldNotCreate, "error");
       return;
     }
 
@@ -93,15 +95,15 @@ function PlanQuickCreate({ productId = "", onUpdatedEntity = () => {}, onCreated
 
   // Render
   return (
-    <div style={{ width: "min(560px, 92vw)", margin: "0 auto" }}>
+    <div style={{ width: "min(760px, 94vw)", margin: "0 auto" }}>
       <section className="card mb-0">
         <header
           className="d-flex align-items-center justify-content-between"
           style={{ padding: "12px 60px 10px 24px", borderBottom: "1px solid #eef0f2" }}
         >
-          <small className="text-muted">
-            Plans / <span className="text-dark fw-semibold">{name || "New plan"}</span>
-          </small>
+          <h2 className="m-0" style={{ fontSize: 18, fontWeight: 600 }}>
+            {name || copy.newPlan}
+          </h2>
         </header>
 
         <form onSubmit={onSubmit}>
@@ -109,10 +111,10 @@ function PlanQuickCreate({ productId = "", onUpdatedEntity = () => {}, onCreated
             <TextField
               fullWidth
               autoFocus
-              label="Name"
+              label={copy.name}
               value={name}
               onChange={(event) => onNameChange(event.target.value)}
-              placeholder="Pro"
+              placeholder={copy.namePlaceholder}
               InputProps={{ endAdornment: helpAdornment(admin.labels.help.plan) }}
             />
           </section>
@@ -123,7 +125,7 @@ function PlanQuickCreate({ productId = "", onUpdatedEntity = () => {}, onCreated
                 <TextField
                   fullWidth
                   size="small"
-                  label="Permanent name"
+                  label={copy.permanentName}
                   value={slug}
                   onChange={(event) => {
                     setSlugTouched(true);
@@ -137,7 +139,7 @@ function PlanQuickCreate({ productId = "", onUpdatedEntity = () => {}, onCreated
                 <SelectField
                   fullWidth
                   size="small"
-                  label="Card style"
+                  label={copy.cardStyle}
                   value={isHighlighted ? "highlighted" : cardVariant}
                   onChange={(event) => {
                     setCardVariant(event.target.value);
@@ -145,9 +147,9 @@ function PlanQuickCreate({ productId = "", onUpdatedEntity = () => {}, onCreated
                   }}
                   InputProps={{ endAdornment: helpAdornment(admin.labels.help.cardVariant) }}
                 >
-                  <MenuItem value="standard">Standard card</MenuItem>
-                  <MenuItem value="highlighted">Highlighted — "Most popular"</MenuItem>
-                  <MenuItem value="banner">Wide banner (Enterprise style)</MenuItem>
+                  <MenuItem value="standard">{copy.optionStandard}</MenuItem>
+                  <MenuItem value="highlighted">{copy.optionHighlighted}</MenuItem>
+                  <MenuItem value="banner">{copy.optionBanner}</MenuItem>
                 </SelectField>
               </div>
             </div>
@@ -157,15 +159,15 @@ function PlanQuickCreate({ productId = "", onUpdatedEntity = () => {}, onCreated
             <TextField
               fullWidth
               size="small"
-              label="Tagline"
-              value={taglineEn}
-              onChange={(event) => setTaglineEn(event.target.value)}
-              placeholder="Scale your operations"
+              label={copy.tagline}
+              value={tagline}
+              onChange={(event) => setTagline(event.target.value)}
+              placeholder={copy.taglinePlaceholder}
             />
             <FormControlLabel
               className="mt-2"
               control={<Checkbox size="small" checked={openStudio} onChange={(event) => setOpenStudio(event.target.checked)} />}
-              label={<span style={{ fontSize: 13 }}>Open the plan studio to set its prices and features</span>}
+              label={<span style={{ fontSize: 13 }}>{copy.openStudio}</span>}
             />
           </section>
 
@@ -174,7 +176,7 @@ function PlanQuickCreate({ productId = "", onUpdatedEntity = () => {}, onCreated
             style={{ borderTop: "1px solid #eef0f2" }}
           >
             <Button onClick={() => setIsOpen(false)} sx={{ textTransform: "none", color: THEME_COLORS.textMuted }}>
-              Cancel
+              {copy.cancel}
             </Button>
             <Button
               type="submit"
@@ -189,7 +191,7 @@ function PlanQuickCreate({ productId = "", onUpdatedEntity = () => {}, onCreated
                 "&:hover": { backgroundColor: THEME_COLORS.success },
               }}
             >
-              Create plan
+              {copy.createPlan}
             </Button>
           </footer>
         </form>

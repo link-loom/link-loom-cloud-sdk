@@ -19,6 +19,7 @@ export async function fetchEntityCollection({ service, payload = {} }) {
     exclude_status = 'deleted',
     page = 1,
     pageSize = 10,
+    ...rest
   } = payload;
 
   try {
@@ -28,6 +29,8 @@ export async function fetchEntityCollection({ service, payload = {} }) {
       search: query.search || '',
       page,
       pageSize,
+      // Passes through direct search values, include_status, foreign keys and other filters.
+      ...rest,
     });
   } catch (error) {
     console.error('[fetchEntityCollection] Error loading entities', error);

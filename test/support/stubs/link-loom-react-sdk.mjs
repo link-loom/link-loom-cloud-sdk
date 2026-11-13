@@ -19,3 +19,8 @@ export const QuickLinkCard = ({ href, title, description, Icon, iconColor, backg
       createElement("p", null, description),
     ),
   );
+
+// `CountrySelector` is an autocomplete built with the same bundled emotion; the stand-in keeps its label
+// and value so the forms that embed it render on the server.
+export const CountrySelector = ({ label, value, id }) =>
+  createElement("input", { id, "aria-label": label, defaultValue: typeof value === "string" ? value : "", readOnly: true });

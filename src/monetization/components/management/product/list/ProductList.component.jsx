@@ -32,6 +32,7 @@ const PlaceholderComponent = () => (
  */
 function ProductList({ refreshKey = 0, onOpenProduct = null }) {
   const admin = useMonetizationAdmin();
+  const copy = admin.labels.catalog.productList;
   const THEME_COLORS = admin.theme;
   // Hooks
 
@@ -51,23 +52,23 @@ function ProductList({ refreshKey = 0, onOpenProduct = null }) {
   const actions = [
     {
       id: "copy",
-      label: "Copy Actions",
+      label: copy.copyActions,
       type: "group",
       items: [
-        { id: "copy-id", label: "Copy Id" },
-        { id: "copy-link", label: "Copy link" },
-        { id: "new-tab", label: "New tab" },
+        { id: "copy-id", label: copy.copyId },
+        { id: "copy-link", label: copy.copyLink },
+        { id: "new-tab", label: copy.newTab },
       ],
     },
-    { id: "open", icon: <LaunchIcon className="me-1 text-secondary" fontSize="small" />, label: "Open", type: "action" },
-    { id: "edit", icon: <EditIcon className="me-1 text-secondary" fontSize="small" />, label: "Edit", type: "action" },
-    { id: "delete", icon: <DeleteIcon className="me-1 text-secondary" fontSize="small" />, label: "Delete", type: "action" },
+    { id: "open", icon: <LaunchIcon className="me-1 text-secondary" fontSize="small" />, label: copy.open, type: "action" },
+    { id: "edit", icon: <EditIcon className="me-1 text-secondary" fontSize="small" />, label: copy.edit, type: "action" },
+    { id: "delete", icon: <DeleteIcon className="me-1 text-secondary" fontSize="small" />, label: copy.delete, type: "action" },
   ];
 
   const columns = [
     {
       field: "name",
-      headerName: "Product",
+      headerName: copy.product,
       flex: 1.2,
       minWidth: 180,
       renderCell: (params) => (
@@ -93,8 +94,8 @@ function ProductList({ refreshKey = 0, onOpenProduct = null }) {
     },
     {
       field: "slug",
-      headerName: "Permanent name",
-      renderHeader: () => helpHeader("Permanent name", admin.labels.help.productSlug),
+      headerName: copy.permanentName,
+      renderHeader: () => helpHeader(copy.permanentName, admin.labels.help.productSlug),
       flex: 1,
       minWidth: 160,
       renderCell: (params) => (
@@ -105,8 +106,8 @@ function ProductList({ refreshKey = 0, onOpenProduct = null }) {
     },
     {
       field: "aliases",
-      headerName: "Also answers to",
-      renderHeader: () => helpHeader("Also answers to", admin.labels.help.aliases),
+      headerName: copy.alsoAnswersTo,
+      renderHeader: () => helpHeader(copy.alsoAnswersTo, admin.labels.help.aliases),
       flex: 1,
       minWidth: 150,
       renderCell: (params) => (
@@ -131,8 +132,8 @@ function ProductList({ refreshKey = 0, onOpenProduct = null }) {
     },
     {
       field: "tags",
-      headerName: "Tags",
-      renderHeader: () => helpHeader("Tags", admin.labels.help.productTags),
+      headerName: copy.tags,
+      renderHeader: () => helpHeader(copy.tags, admin.labels.help.productTags),
       flex: 0.9,
       minWidth: 130,
       renderCell: (params) => (
@@ -155,13 +156,13 @@ function ProductList({ refreshKey = 0, onOpenProduct = null }) {
     },
     {
       field: "product_kind",
-      headerName: "Kind",
+      headerName: copy.kind,
       flex: 0.6,
       minWidth: 100,
       renderCell: (params) => (
         <section className="w-100">
           <Chip
-            label={params.row?.product_kind?.title || "Platform"}
+            label={admin.labels.catalog.productManage.kinds?.[params.row?.product_kind?.name] || params.row?.product_kind?.title || copy.platform}
             size="small"
             variant="outlined"
             sx={{ height: 20, fontSize: 10 }}
@@ -171,7 +172,7 @@ function ProductList({ refreshKey = 0, onOpenProduct = null }) {
     },
     {
       field: "actions",
-      headerName: "Actions",
+      headerName: copy.actions,
       type: "string",
       sortable: false,
       disableColumnMenu: true,
@@ -193,25 +194,25 @@ function ProductList({ refreshKey = 0, onOpenProduct = null }) {
         openProduct(entity);
         break;
       case "delete": {
-        const confirmed = window.confirm(`Delete "${entity?.name}"? Its plans stop being reachable through this product.`);
+        const confirmed = window.confirm(copy.confirmDelete.replace("{name}", entity?.name));
         if (!confirmed) return;
 
         const response = await deleteEntityRecord({ service: admin.services.product, payload: { id: entity.id } });
         if (!response?.success) {
-          openSnackbar(response?.message || "The product could not be deleted.", "error");
+          openSnackbar(response?.message || copy.theProductCouldNotBe, "error");
           return;
         }
-        openSnackbar("Product deleted.", "success");
+        openSnackbar(copy.productDeleted, "success");
         initializeComponent();
         break;
       }
       case "copy-id":
         navigator.clipboard.writeText(entity?.id || "");
-        openSnackbar("Id copied!", "success");
+        openSnackbar(copy.idCopied, "success");
         break;
       case "copy-link":
         navigator.clipboard.writeText(admin.absoluteHrefFor(workspaceTarget(entity)));
-        openSnackbar("Link copied!", "success");
+        openSnackbar(copy.linkCopied, "success");
         break;
       case "new-tab":
         window.open(admin.hrefFor(workspaceTarget(entity)), "_blank");
@@ -226,7 +227,7 @@ function ProductList({ refreshKey = 0, onOpenProduct = null }) {
     if (!response?.success) {
       return;
     }
-    openSnackbar("Product saved.", "success");
+    openSnackbar(copy.productSaved, "success");
     initializeComponent();
   };
 
@@ -269,12 +270,12 @@ function ProductList({ refreshKey = 0, onOpenProduct = null }) {
           <ReportProblemIcon sx={{ fontSize: 18, color: "#ed6c02", mt: "2px" }} />
           <div style={{ minWidth: 0 }}>
             <Typography variant="body2" sx={{ fontWeight: 600, fontSize: 13 }}>
-              {unmapped.length} product name{unmapped.length === 1 ? "" : "s"} in use that nothing here answers to
+              {(unmapped.length === 1 ? copy.unmappedOne : copy.unmappedOther).replace("{count}", unmapped.length)}
               <HelpHint help={admin.labels.help.unmappedTokens} className="ms-1" />
             </Typography>
             <div className="d-flex flex-wrap gap-1 mt-1">
               {unmapped.map((entry) => (
-                <Tooltip key={entry.token} title={`Used by ${entry.usage_count} app definition(s)`}>
+                <Tooltip key={entry.token} title={copy.usedBy.replace("{count}", entry.usage_count)}>
                   <Chip
                     label={`${entry.token} · ${entry.usage_count}`}
                     size="small"
@@ -284,7 +285,7 @@ function ProductList({ refreshKey = 0, onOpenProduct = null }) {
               ))}
             </div>
             <Typography variant="caption" sx={{ color: THEME_COLORS.textMuted || "#6b7280", display: "block", mt: 0.5 }}>
-              Register the product, or add the token as an alias of the product it belongs to.
+              {copy.registerTheProductOrAdd}
             </Typography>
           </div>
         </aside>
@@ -305,7 +306,7 @@ function ProductList({ refreshKey = 0, onOpenProduct = null }) {
           }}
         >
           <AddIcon fontSize="small" sx={{ mr: 0.5, fontSize: 16 }} />
-          Register product
+          {copy.registerProduct}
         </Button>
       </section>
 
@@ -313,10 +314,11 @@ function ProductList({ refreshKey = 0, onOpenProduct = null }) {
         <PlaceholderComponent />
       ) : !entities.length ? (
         <div className="alert alert-secondary text-center border-0 w-75 mx-auto">
-          No products <strong>yet</strong>. Register the first platform you charge for.
+          {copy.emptyLead} <strong>{copy.emptyEmphasis}</strong>{copy.emptyTail}
         </div>
       ) : (
         <DataGrid
+          locale={admin.language}
           columns={columns}
           rows={entities}
           actions={actions}

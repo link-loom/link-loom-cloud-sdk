@@ -7,16 +7,12 @@ import { IconButton } from "@mui/material";
 import CollectionPolicyFields from "../../collection-policy/CollectionPolicyFields.component";
 import SectionIntro from "../../shared/SectionIntro.component";
 import HelpHint, { helpAdornment, helpHeader } from "../../shared/HelpHint.component";
-import { formatNumber } from "../../../../format/value-formatter";
+import { fillTemplate, formatNumber } from "../../../../format/value-formatter";
 import SelectField from "../../shared/SelectField.component";
 import { useMonetizationAdmin } from "../../../../admin/MonetizationAdminContext";
 import { tint } from "../../../../admin/monetization-admin.theme";
 
-const CYCLES = [
-  { name: "monthly", title: "Monthly" },
-  { name: "annual", title: "Annual" },
-  { name: "one-time", title: "One time" },
-];
+const CYCLES = ["monthly", "annual", "one-time"];
 
 /**
  * What the plan costs, per billing cycle. Every figure is stored as an exact whole number — the
@@ -38,9 +34,10 @@ function PricingTab({
 }) {
   const admin = useMonetizationAdmin();
   const THEME_COLORS = admin.theme;
+  const labels = admin.labels.studio;
   const prices = draft?.prices || [];
-  const currency = draft?.currency || "COP";
-  const currencyExponent = draft?.currency_exponent ?? 0;
+  const currency = draft?.currency || admin.currency;
+  const currencyExponent = draft?.currency_exponent ?? admin.minorUnits ?? 0;
 
   // Component Functions
   const changeCurrency = (code) => {
@@ -74,7 +71,12 @@ function PricingTab({
 
     if (Math.abs(expected - annual.amount_minor_per_month) <= 1) return null;
 
-    return `The badge says ${annual.discount_percent}% off, but the stored monthly figure is ${formatNumber(annual.amount_minor_per_month, { locale: admin.locale })} — ${annual.discount_percent}% of ${formatNumber(monthly.amount_minor, { locale: admin.locale })} would be ${formatNumber(Math.round(expected), { locale: admin.locale })}. The stored figure is what customers pay.`;
+    return fillTemplate(labels.pricingDiscountMismatch, {
+      percent: annual.discount_percent,
+      stored: formatNumber(annual.amount_minor_per_month, { locale: admin.locale }),
+      base: formatNumber(monthly.amount_minor, { locale: admin.locale }),
+      expected: formatNumber(Math.round(expected), { locale: admin.locale }),
+    });
   })();
 
   // Render
@@ -93,7 +95,7 @@ function PricingTab({
         <div className="d-flex flex-wrap align-items-center gap-2 mb-3">
           <SelectField
             size="small"
-            label="Currency"
+            label={labels.pricingCurrency}
             value={currency}
             onChange={(event) => changeCurrency(event.target.value)}
             sx={{ width: 240 }}
@@ -101,7 +103,7 @@ function PricingTab({
           >
             {!currencies.some((entry) => entry.name === currency) && (
               <MenuItem value={currency} disabled>
-                {currency} — not supported
+                {fillTemplate(labels.pricingCurrencyUnsupported, { currency })}
               </MenuItem>
             )}
             {currencies.map((entry) => (
@@ -111,8 +113,7 @@ function PricingTab({
             ))}
           </SelectField>
           <small className="text-muted" style={{ fontSize: 12 }}>
-            Amounts are in the smallest unit:{" "}
-            {currencyExponent ? `${10 ** currencyExponent} = 1 ${currency}` : `1 = 1 ${currency}`}
+            {fillTemplate(labels.pricingSmallestUnit, { unit: 10 ** currencyExponent, currency })}
           </small>
         </div>
 
@@ -131,14 +132,14 @@ function PricingTab({
               <div className="d-flex flex-wrap align-items-start gap-2" style={{ flex: 1 }}>
                 <SelectField
                   size="small"
-                  label="Cycle"
+                  label={labels.pricingCycle}
                   value={price.cycle || "monthly"}
                   onChange={(event) => patchPrice(index, { cycle: event.target.value })}
                   sx={{ width: 130 }}
                 >
                   {CYCLES.map((cycle) => (
-                    <MenuItem key={cycle.name} value={cycle.name}>
-                      {cycle.title}
+                    <MenuItem key={cycle} value={cycle}>
+                      {labels.pricingCycles[cycle]}
                     </MenuItem>
                   ))}
                 </SelectField>
@@ -146,7 +147,7 @@ function PricingTab({
                 <TextField
                   size="small"
                   type="number"
-                  label={`Charged per cycle (${currency})`}
+                  label={fillTemplate(labels.pricingChargedPerCycle, { currency })}
                   value={price.amount_minor ?? ""}
                   onChange={(event) =>
                     patchPrice(index, { amount_minor: event.target.value === "" ? null : Math.round(Number(event.target.value)) })
@@ -160,7 +161,7 @@ function PricingTab({
                     <TextField
                       size="small"
                       type="number"
-                      label="Advertised per month"
+                      label={labels.pricingAdvertisedPerMonth}
                       value={price.amount_minor_per_month ?? ""}
                       onChange={(event) =>
                         patchPrice(index, {
@@ -173,7 +174,7 @@ function PricingTab({
                     <TextField
                       size="small"
                       type="number"
-                      label="Badge %"
+                      label={labels.pricingBadgePercent}
                       value={price.discount_percent ?? ""}
                       onChange={(event) =>
                         patchPrice(index, { discount_percent: event.target.value === "" ? null : Number(event.target.value) })
@@ -186,12 +187,15 @@ function PricingTab({
 
                 <TextField
                   size="small"
-                  label="Words after the number"
-                  value={price.display_suffix?.en || ""}
+                  label={labels.priceSuffixLabel}
+                  value={price.display_suffix?.[admin.locale] || ""}
                   onChange={(event) =>
-                    patchPrice(index, { display_suffix: { ...(price.display_suffix || {}), en: event.target.value } })
+                    patchPrice(index, { display_suffix: { ...(price.display_suffix || {}), [admin.locale]: event.target.value } })
                   }
-                  placeholder={price.cycle === "annual" ? "COP / month (billed yearly)" : "COP / month"}
+                  placeholder={fillTemplate(
+                    price.cycle === "annual" ? labels.priceSuffixPlaceholderAnnual : labels.priceSuffixPlaceholder,
+                    { currency },
+                  )}
                   InputProps={{ endAdornment: helpAdornment(admin.labels.help.priceSuffix) }}
                   sx={{ minWidth: 230, flex: "1 1 230px" }}
                 />
@@ -205,14 +209,14 @@ function PricingTab({
             <FormControlLabel
               className="mt-1"
               control={<Checkbox size="small" checked={!!price.is_default} onChange={() => setDefault(index)} />}
-              label={<span style={{ fontSize: 12.5 }}>The card opens on this cycle</span>}
+              label={<span style={{ fontSize: 12.5 }}>{labels.pricingDefaultCycle}</span>}
             />
           </article>
         ))}
 
         {!prices.length && (
           <div className="alert alert-secondary border-0 text-center">
-            No prices yet — a plan with no price publishes as free only if you mean it to. Add at least one cycle.
+            {labels.pricingEmpty}
           </div>
         )}
 
@@ -227,7 +231,7 @@ function PricingTab({
                 amount_minor: 0,
                 currency,
                 currency_exponent: currencyExponent,
-                display_suffix: { en: "" },
+                display_suffix: { [admin.locale]: "" },
                 is_default: !prices.length,
               },
             ])
@@ -239,16 +243,15 @@ function PricingTab({
             color: THEME_COLORS.brandPrimary,
           }}
         >
-          Add a cycle
+          {labels.pricingAddCycle}
         </Button>
 
         <article className="rounded p-3 mt-4" style={{ border: "1px solid #e5e7eb", background: "#fff" }}>
           <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-            Collection policy
+            {labels.pricingCollectionTitle}
           </Typography>
           <p className="text-muted mb-3" style={{ fontSize: 12.5 }}>
-            How unpaid invoices of this plan are chased. Empty fields keep the product's terms, shown in grey; customers keep the
-            terms they bought with.
+            {labels.pricingCollectionLead}
           </p>
           <CollectionPolicyFields
             value={draft?.collection_policy || null}

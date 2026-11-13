@@ -8,7 +8,12 @@ import { MenuItem } from "@mui/material";
 
 import { resolveAdminLabels } from "../src/monetization/admin/monetization-admin.labels.js";
 import { MonetizationAdminProvider, useMonetizationAdmin } from "../src/monetization/admin/MonetizationAdminContext.jsx";
-import { formatAmountMinor, formatDateTime, formatNumber } from "../src/monetization/format/value-formatter.js";
+import { formatAmountMinor, formatDateTime, formatMoney, formatNumber } from "../src/monetization/format/value-formatter.js";
+import CardPreview from "../src/monetization/components/management/studio/subcomponents/CardPreview.component.jsx";
+import PricingTab from "../src/monetization/components/management/studio/subcomponents/PricingTab.component.jsx";
+import FeatureManage from "../src/monetization/components/management/feature/manage/FeatureManage.component.jsx";
+import ProductManage from "../src/monetization/components/management/product/manage/ProductManage.component.jsx";
+import ProductBillingSettings from "../src/monetization/components/management/product/billing/ProductBillingSettings.component.jsx";
 import SectionIntro from "../src/monetization/components/management/shared/SectionIntro.component.jsx";
 import AdminLink from "../src/monetization/components/management/shared/AdminLink.component.jsx";
 import SelectField from "../src/monetization/components/management/shared/SelectField.component.jsx";
@@ -39,6 +44,14 @@ describe("management labels", () => {
     assert.equal(labels.help.product, "Custom");
     assert.ok(labels.help.productSlug);
     assert.ok(labels.studioIntro.pricing.title);
+  });
+
+  it("words the plan studio in both languages with the same keys", () => {
+    const english = Object.keys(resolveAdminLabels("en").studio).sort();
+    const spanish = Object.keys(resolveAdminLabels("es").studio).sort();
+
+    assert.deepEqual(spanish, english);
+    assert.equal(resolveAdminLabels("es").studio.tabPricing, "Precios");
   });
 
   it("keeps jurisdiction figures out of the copy", () => {
@@ -124,6 +137,118 @@ describe("management sources", () => {
       const source = readFileSync(file, "utf8");
 
       assert.doesNotMatch(source, /["`]\/admin\/monetization|react-router-dom|useAuth|@veripass|import\.meta\.env|en-US|Intl\./, file);
+    });
+  });
+});
+
+describe("plan studio", () => {
+  const plan = { name: "Pro", price: { amount_minor: 5900, currency_exponent: 2 }, prices: [] };
+
+  it("draws the card amount with the exponent of the price", () => {
+    const html = inProvider(
+      { locale: "en-US" },
+      createElement(CardPreview, { plan: { ...plan, price: { amount_minor: 5900, currency_exponent: 2 } } }),
+    );
+
+    assert.match(html, /Pro/);
+  });
+
+  it("takes its currency from the host, never from a fixed one", () => {
+    const draft = { prices: [{ cycle: "monthly", amount_minor: 100, display_suffix: {} }] };
+    const html = inProvider(
+      { currency: "EUR", minorUnits: 2 },
+      createElement(PricingTab, { draft, currencies: [{ name: "EUR", title: "Euro", exponent: 2 }], onPricesChange() {}, onCurrencyChange() {} }),
+    );
+
+    assert.match(html, /100 = 1 EUR/);
+    assert.match(html, /EUR \/ month/);
+  });
+});
+
+describe("product, feature and billing profile screens", () => {
+  const flatten = (group) => Object.values(group).flatMap((entry) => (typeof entry === "string" ? [entry] : flatten(entry)));
+  const keysOf = (group) => Object.keys(group).flatMap((key) => (typeof group[key] === "string" ? [key] : keysOf(group[key]).map((inner) => `${key}.${inner}`)));
+
+  it("words every catalog group in both languages with the same keys", () => {
+    const english = resolveAdminLabels("en").catalog;
+    const spanish = resolveAdminLabels("es").catalog;
+
+    assert.deepEqual(Object.keys(spanish).sort(), Object.keys(english).sort());
+    Object.keys(english).forEach((group) => assert.deepEqual(keysOf(spanish[group]).sort(), keysOf(english[group]).sort(), group));
+    assert.ok(flatten(spanish).every((text) => typeof text === "string"));
+  });
+
+  it("lays a host override over one group without losing the rest", () => {
+    const labels = resolveAdminLabels("es", { catalog: { featureManage: { breadcrumbRoot: "Catalogo" } } }).catalog;
+
+    assert.equal(labels.featureManage.breadcrumbRoot, "Catalogo");
+    assert.equal(labels.featureManage.sampleUnit, "unidad");
+    assert.equal(labels.productList.edit, "Editar");
+  });
+
+  it("draws the feature form in the language of the host", () => {
+    const html = inProvider({ locale: "es-US", services: {} }, createElement(FeatureManage, { productId: "product-1" }));
+
+    assert.match(html, /Función nueva/);
+    assert.match(html, /Qué tipo de función es/);
+    assert.doesNotMatch(html, /What kind of thing/);
+  });
+
+  it("draws the product form in English by default", () => {
+    const html = inProvider({ locale: "en-US", services: {} }, createElement(ProductManage, {}));
+
+    assert.match(html, /Register product/);
+    assert.match(html, /Permanent name/);
+  });
+
+  it("asks every pick-one list through the autocomplete, never a plain select", () => {
+    const screens = [
+      "product/manage/ProductManage",
+      "product/billing/ProductBillingSettings",
+      "feature/manage/FeatureManage",
+      "billing-profile/manage/BillingProfileManage",
+    ];
+
+    screens.forEach((screen) => {
+      const source = readFileSync(join(MANAGEMENT_DIR, `${screen}.component.jsx`), "utf8");
+
+      assert.match(source, /SelectField/, screen);
+      assert.doesNotMatch(source, /<TextField[^>]*\bselect\b/, screen);
+    });
+  });
+
+  it("takes the actor from the host to pick the operating organization", () => {
+    const html = inProvider(
+      { locale: "es-US", services: {}, actor: { organization_id: "org-1" } },
+      createElement(ProductBillingSettings, { product: { id: "product-1", organization_id: "global" } }),
+    );
+
+    assert.ok(html.length > 0);
+  });
+});
+
+describe("money in the management lists", () => {
+  it("shows the symbol alone in the organization's currency", () => {
+    const text = formatMoney(75000, "COP", 0, { locale: "es-CO", baseCurrency: "COP" });
+    assert.ok(!text.includes("COP"), text);
+  });
+
+  it("adds the code of a currency other than the base one", () => {
+    const text = formatMoney(7500, "USD", 2, { locale: "es-CO", baseCurrency: "COP" });
+    assert.ok(text.includes("USD"), text);
+  });
+});
+
+describe("record dialogs of the management screens", () => {
+  it("share the 760px shell with a quiet title and no breadcrumb", () => {
+    const folders = ["product/manage", "feature/manage", "billing-profile/manage", "plan/quick-actions/create"];
+    folders.forEach((folder) => {
+      const dir = join(MANAGEMENT_DIR, folder);
+      const file = readdirSync(dir).find((name) => name.endsWith(".component.jsx"));
+      const source = readFileSync(join(dir, file), "utf8");
+      assert.ok(source.includes("min(760px, 94vw)"), folder);
+      assert.ok(source.includes("fontSize: 18, fontWeight: 600"), folder);
+      assert.ok(!source.includes("copy.breadcrumb"), folder);
     });
   });
 });

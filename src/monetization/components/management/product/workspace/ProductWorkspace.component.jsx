@@ -52,6 +52,7 @@ const toStamp = (value) => {
 
 function ProductWorkspace({ productId = "", tab = null, onTabChange = null }) {
   const admin = useMonetizationAdmin();
+  const copy = admin.labels.catalog.productWorkspace;
   const THEME_COLORS = admin.theme;
   const formatStamp = (value) => {
     const stamp = toStamp(value);
@@ -116,7 +117,7 @@ function ProductWorkspace({ productId = "", tab = null, onTabChange = null }) {
     if (!response?.success) {
       return;
     }
-    openSnackbar("Product saved.", "success");
+    openSnackbar(copy.productSaved, "success");
     setRefreshKey((previous) => previous + 1);
     initializeComponent();
   };
@@ -131,16 +132,16 @@ function ProductWorkspace({ productId = "", tab = null, onTabChange = null }) {
     setMenuAnchor(null);
 
     const confirmed = window.confirm(
-      `Delete "${product?.name}"? Its plans and counters stay in the database but nothing will answer to this product anymore.`
+      copy.confirmDelete.replace("{name}", product?.name)
     );
     if (!confirmed) return;
 
     const response = await deleteEntityRecord({ service: admin.services.product, payload: { id: productId } });
     if (!response?.success) {
-      openSnackbar(response?.message || "The product could not be deleted.", "error");
+      openSnackbar(response?.message || copy.theProductCouldNotBe, "error");
       return;
     }
-    openSnackbar("Product deleted.", "success");
+    openSnackbar(copy.productDeleted, "success");
     admin.navigateTo({ type: "products" });
   };
 
@@ -174,7 +175,7 @@ function ProductWorkspace({ productId = "", tab = null, onTabChange = null }) {
     return (
       <section className="container-fluid py-4 bg-light">
         <div className="alert alert-secondary text-center border-0 w-75 mx-auto">
-          This product does not exist or was deleted. <AdminLink target={{ type: "products" }}>Back to products</AdminLink>.
+          {copy.notFound} <AdminLink target={{ type: "products" }}>{copy.backToProducts}</AdminLink>.
         </div>
       </section>
     );
@@ -188,28 +189,28 @@ function ProductWorkspace({ productId = "", tab = null, onTabChange = null }) {
     {
       key: "plans",
       Icon: LayersIcon,
-      label: "Plans",
-      detail: planStats.onSale ? `${planStats.onSale} on sale` : "none on sale yet",
+      label: copy.plans,
+      detail: planStats.onSale ? copy.plansOnSale.replace("{count}", planStats.onSale) : copy.plansNoneOnSale,
       count: planStats.total,
       tab: "plans",
     },
     {
       key: "subscriptions",
       Icon: CardMembershipIcon,
-      label: "Subscriptions",
+      label: copy.subscriptions,
       detail: subscriptionStats.capped
-        ? "among the most recent 500"
+        ? copy.subscriptionsCapped
         : subscriptionStats.live
-          ? "covered by this product"
-          : "nobody subscribed yet",
+          ? copy.subscriptionsCovered
+          : copy.subscriptionsNone,
       count: subscriptionStats.live,
       tab: "subscriptions",
     },
     {
       key: "features",
       Icon: ChecklistIcon,
-      label: "Feature catalog",
-      detail: "what every plan of this product describes",
+      label: copy.featureCatalog,
+      detail: copy.featuresDetail,
       count: null,
       tab: "features",
     },
@@ -222,34 +223,34 @@ function ProductWorkspace({ productId = "", tab = null, onTabChange = null }) {
         <article className="col-12">
           <Card sx={CARD_SX}>
             <CardContent>
-              <h5 className="fw-bold mb-3">Properties</h5>
+              <h5 className="fw-bold mb-3">{copy.properties}</h5>
               <section className="row g-3 align-items-center">
                 <article className="col-md-2 col-sm-6 mt-0">
-                  <h6 className="text-muted small mb-1">Status</h6>
+                  <h6 className="text-muted small mb-1">{copy.status}</h6>
                   <Chip
-                    label={product.status?.title || "Active"}
+                    label={admin.labels.studio.catalogTitles?.statuses?.[product.status?.name] || product.status?.title || copy.active}
                     size="small"
                     sx={{ height: 24, fontSize: "12px", fontWeight: 600, bgcolor: tint(statusColor, "1A"), color: statusColor }}
                   />
                 </article>
 
                 <article className="col-md-2 col-sm-6 mt-0">
-                  <h6 className="text-muted small mb-1">Kind</h6>
-                  <p className="small fw-medium text-dark m-0">{product.product_kind?.title || "Platform"}</p>
+                  <h6 className="text-muted small mb-1">{copy.kind}</h6>
+                  <p className="small fw-medium text-dark m-0">{product.product_kind?.title || copy.platform}</p>
                 </article>
 
                 <article className="col-md-2 col-sm-6 mt-0">
-                  <h6 className="text-muted small mb-1">Permanent name</h6>
+                  <h6 className="text-muted small mb-1">{copy.permanentName}</h6>
                   <p className="small fw-medium text-dark m-0 font-monospace">{product.slug}</p>
                 </article>
 
                 <article className="col-md-2 col-sm-6 mt-0">
-                  <h6 className="text-muted small mb-1">Last Updated</h6>
+                  <h6 className="text-muted small mb-1">{copy.lastUpdated}</h6>
                   <time className="small fw-medium text-dark d-block">{formatStamp(product.modified?.timestamp)}</time>
                 </article>
 
                 <article className="col-md-4 col-sm-6 mt-0">
-                  <h6 className="text-muted small mb-1">Also answers to</h6>
+                  <h6 className="text-muted small mb-1">{copy.alsoAnswersTo}</h6>
                   <div className="d-flex align-items-center flex-wrap gap-1">
                     {(product.aliases || []).length ? (
                       (product.aliases || []).map((alias) => (
@@ -281,22 +282,22 @@ function ProductWorkspace({ productId = "", tab = null, onTabChange = null }) {
         <article className="col-md-6">
           <Card sx={CARD_SX}>
             <CardContent>
-              <h5 className="fw-bold mb-2">Summary</h5>
+              <h5 className="fw-bold mb-2">{copy.summary}</h5>
               <section className="row">
                 <article className="col-12 mb-3">
-                  <h6 className="text-muted small m-0">Description:</h6>
+                  <h6 className="text-muted small m-0">{copy.description}</h6>
                   <p className="m-0 text-dark small">
-                    {tagline || "No tagline yet. Add one in Edit product — pricing pages show it under the product name."}
+                    {tagline || copy.noTaglineYetAddOne}
                   </p>
                 </article>
                 {pitch && (
                   <article className="col-12 mb-2">
-                    <h6 className="text-muted small m-0">Pitch:</h6>
+                    <h6 className="text-muted small m-0">{copy.pitch}</h6>
                     <p className="text-dark small m-0">{pitch}</p>
                   </article>
                 )}
                 <article className="col-6 mb-2">
-                  <h6 className="text-muted small m-0">Brand color:</h6>
+                  <h6 className="text-muted small m-0">{copy.brandColor}</h6>
                   <p className="text-dark fw-medium small m-0 d-flex align-items-center gap-1">
                     <span
                       className="d-inline-block rounded"
@@ -306,7 +307,7 @@ function ProductWorkspace({ productId = "", tab = null, onTabChange = null }) {
                   </p>
                 </article>
                 <article className="col-6 mb-2">
-                  <h6 className="text-muted small m-0">Tags:</h6>
+                  <h6 className="text-muted small m-0">{copy.tags}</h6>
                   <p className="text-dark fw-medium small m-0">{(product.tags || []).join(", ") || "--"}</p>
                 </article>
               </section>
@@ -317,7 +318,7 @@ function ProductWorkspace({ productId = "", tab = null, onTabChange = null }) {
         <article className="col-md-6">
           <Card sx={CARD_SX}>
             <CardContent>
-              <h5 className="fw-bold mb-2">Commercial</h5>
+              <h5 className="fw-bold mb-2">{copy.commercial}</h5>
               {commercialRows.map((row, index) => (
                 <React.Fragment key={row.key}>
                   {index > 0 && <Divider sx={{ my: 1 }} />}
@@ -378,12 +379,12 @@ function ProductWorkspace({ productId = "", tab = null, onTabChange = null }) {
       <div className="d-flex flex-column bg-white border-bottom" style={{ padding: "8px 16px" }}>
         <div className="d-flex align-items-center justify-content-between flex-wrap gap-2">
           <div className="d-flex flex-column gap-0" style={{ minWidth: 0 }}>
-            <Breadcrumbs aria-label="breadcrumb" separator="/" sx={{ fontSize: "11px", mb: 0.5 }}>
+            <Breadcrumbs aria-label={copy.breadcrumb} separator="/" sx={{ fontSize: "11px", mb: 0.5 }}>
               <AdminLink target={{ type: "overview" }} underline="hover" color="inherit">
-                Monetization
+                {copy.monetization}
               </AdminLink>
               <AdminLink target={{ type: "products" }} underline="hover" color="inherit">
-                Products
+                {copy.products}
               </AdminLink>
               <p className="text-dark m-0" style={{ fontSize: "11px" }}>
                 {product.slug}
@@ -416,7 +417,7 @@ function ProductWorkspace({ productId = "", tab = null, onTabChange = null }) {
               }}
             >
               <EditIcon fontSize="small" sx={{ mr: 1, fontSize: 16 }} />
-              Edit product
+              {copy.editProduct}
             </Button>
 
             <div>
@@ -440,18 +441,18 @@ function ProductWorkspace({ productId = "", tab = null, onTabChange = null }) {
                 <MenuItem
                   onClick={() => {
                     navigator.clipboard.writeText(productId);
-                    openSnackbar("Id copied!", "success");
+                    openSnackbar(copy.idCopied, "success");
                     setMenuAnchor(null);
                   }}
                   sx={{ fontSize: "13px" }}
                 >
                   <ContentCopyIcon sx={{ fontSize: 16, mr: 1, color: THEME_COLORS.textSecondary }} />
-                  Copy Id
+                  {copy.copyId}
                 </MenuItem>
                 <Divider />
                 <MenuItem onClick={onDelete} sx={{ fontSize: "13px", color: THEME_COLORS.errorDark }}>
                   <DeleteIcon sx={{ fontSize: 16, mr: 1, color: THEME_COLORS.errorDark }} />
-                  Delete
+                  {copy.delete}
                 </MenuItem>
               </Menu>
             </div>
@@ -483,12 +484,12 @@ function ProductWorkspace({ productId = "", tab = null, onTabChange = null }) {
             },
           }}
         >
-          <Tab label="Overview" value="overview" />
-          <Tab label="Plans" value="plans" />
-          <Tab label="Feature catalog" value="features" />
-          <Tab label="Subscriptions" value="subscriptions" />
-          <Tab label="Usage" value="usage" />
-          <Tab label="Billing" value="billing" />
+          <Tab label={copy.overview} value="overview" />
+          <Tab label={copy.plans} value="plans" />
+          <Tab label={copy.featureCatalog} value="features" />
+          <Tab label={copy.subscriptions} value="subscriptions" />
+          <Tab label={copy.usage} value="usage" />
+          <Tab label={copy.billing} value="billing" />
         </Tabs>
       </div>
 

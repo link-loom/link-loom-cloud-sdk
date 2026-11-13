@@ -2,7 +2,7 @@ import React from "react";
 import { Chip, IconButton, MenuItem, TextField, ToggleButton, ToggleButtonGroup, Tooltip, Typography } from "@mui/material";
 import { AllInclusive as AllInclusiveIcon } from "@mui/icons-material";
 import HelpHint, { helpAdornment, helpHeader } from "../../shared/HelpHint.component";
-import { formatNumber } from "../../../../format/value-formatter";
+import { fillTemplate, formatNumber } from "../../../../format/value-formatter";
 import SelectField from "../../shared/SelectField.component";
 import { useMonetizationAdmin } from "../../../../admin/MonetizationAdminContext";
 import { tint } from "../../../../admin/monetization-admin.theme";
@@ -32,6 +32,7 @@ const toWholeNumber = (raw) => (raw === "" ? null : Math.max(0, Math.round(Numbe
  */
 function FeatureRow({ feature, value, inherited, readOnly = false, currency = "", onChange }) {
   const admin = useMonetizationAdmin();
+  const labels = admin.labels.studio;
   const typeName = feature.value_type?.name || "boolean";
   const typeColor = feature.value_type?.color || "#607d8b";
   const isNumeric = NUMERIC_TYPES.includes(typeName);
@@ -89,6 +90,7 @@ function FeatureRow({ feature, value, inherited, readOnly = false, currency = ""
     const source = effective;
     if (!source || source.mode === "excluded") return feature.display_template_unlimited || feature.name;
 
+    if (source.display_text?.[admin.locale]) return source.display_text[admin.locale];
     if (source.display_text?.en) return source.display_text.en;
     if (typeof source.display_text === "string" && source.display_text) return source.display_text;
 
@@ -98,7 +100,7 @@ function FeatureRow({ feature, value, inherited, readOnly = false, currency = ""
 
     // Rows from another product's catalog have no local template — show the value plainly.
     if (!template) {
-      if (source.mode === "unlimited") return `${feature.name} — unlimited`;
+      if (source.mode === "unlimited") return `${feature.name} — ${labels.rowUnlimitedLower}`;
       return amount ? `${feature.name}: ${amount}` : feature.name;
     }
 
@@ -124,7 +126,7 @@ function FeatureRow({ feature, value, inherited, readOnly = false, currency = ""
             <Typography variant="body2" sx={{ fontWeight: 600, fontSize: 13 }} className="text-truncate">
               {feature.name}
             </Typography>
-            <HelpHint help={feature.description?.en || admin.labels.help.feature} size={13} />
+            <HelpHint help={feature.description?.[admin.locale] || feature.description?.en || admin.labels.help.feature} size={13} />
           </div>
           <div className="d-flex align-items-center gap-1 flex-wrap">
             <Chip
@@ -136,15 +138,15 @@ function FeatureRow({ feature, value, inherited, readOnly = false, currency = ""
               <Tooltip
                 title={
                   inherited.applied_operation?.operation === "multiply"
-                    ? `Inherited from ${sourceLabel} and multiplied ×${inherited.applied_operation.factor}`
-                    : `Inherited from ${sourceLabel}`
+                    ? fillTemplate(labels.rowInheritedMultiplied, { source: sourceLabel, factor: inherited.applied_operation.factor })
+                    : fillTemplate(labels.rowInherited, { source: sourceLabel })
                 }
               >
                 <Chip
                   label={
                     inherited.applied_operation?.operation === "multiply"
-                      ? `from ${sourceLabel} ×${inherited.applied_operation.factor}`
-                      : `from ${sourceLabel}`
+                      ? fillTemplate(labels.rowFromMultiplied, { source: sourceLabel, factor: inherited.applied_operation.factor })
+                      : fillTemplate(labels.rowFrom, { source: sourceLabel })
                   }
                   size="small"
                   sx={{ height: 16, fontSize: 9, fontWeight: 600, backgroundColor: tint("#7C3AED", "14"), color: "#7C3AED" }}
@@ -156,8 +158,8 @@ function FeatureRow({ feature, value, inherited, readOnly = false, currency = ""
 
         {/* State */}
         {readOnly ? (
-          <Tooltip title="Granted through an include from another product. Adjust it in the Inherits tab.">
-            <Chip label="via Inherits" size="small" variant="outlined" sx={{ height: 22, fontSize: 11, color: "#7C3AED" }} />
+          <Tooltip title={labels.rowViaInheritsHint}>
+            <Chip label={labels.rowViaInherits} size="small" variant="outlined" sx={{ height: 22, fontSize: 11, color: "#7C3AED" }} />
           </Tooltip>
         ) : (
           <ToggleButtonGroup
@@ -167,14 +169,14 @@ function FeatureRow({ feature, value, inherited, readOnly = false, currency = ""
             onChange={(_event, next) => setState(next)}
             sx={{ flexShrink: 0, "& .MuiToggleButton-root": { px: 1, py: 0.25, fontSize: 11, textTransform: "none" } }}
           >
-            <ToggleButton value="included">On</ToggleButton>
+            <ToggleButton value="included">{labels.rowStateOn}</ToggleButton>
             <Tooltip title={admin.labels.help.excludedFeature}>
               <ToggleButton value="excluded" sx={{ textDecoration: "line-through" }}>
-                Crossed
+                {labels.rowStateCrossed}
               </ToggleButton>
             </Tooltip>
             <Tooltip title={admin.labels.help.hiddenFeature}>
-              <ToggleButton value="hidden">Off</ToggleButton>
+              <ToggleButton value="hidden">{labels.rowStateOff}</ToggleButton>
             </Tooltip>
           </ToggleButtonGroup>
         )}
@@ -188,7 +190,7 @@ function FeatureRow({ feature, value, inherited, readOnly = false, currency = ""
                 type="number"
                 value={effective.mode === "unlimited" ? "" : (effective.number_value ?? "")}
                 disabled={effective.mode === "unlimited"}
-                placeholder={effective.mode === "unlimited" ? "Unlimited" : "0"}
+                placeholder={effective.mode === "unlimited" ? labels.rowUnlimited : "0"}
                 onChange={(event) =>
                   patchValue({ mode: "included", number_value: event.target.value === "" ? null : Number(event.target.value) })
                 }
@@ -217,8 +219,8 @@ function FeatureRow({ feature, value, inherited, readOnly = false, currency = ""
                   onChange={(event) => patchValue({ mode: event.target.value })}
                   sx={{ width: 120 }}
                 >
-                  <MenuItem value="included">Included</MenuItem>
-                  <MenuItem value="addon">Add-on</MenuItem>
+                  <MenuItem value="included">{labels.rowIncluded}</MenuItem>
+                  <MenuItem value="addon">{labels.rowAddon}</MenuItem>
                 </SelectField>
               )}
             </>
@@ -246,15 +248,15 @@ function FeatureRow({ feature, value, inherited, readOnly = false, currency = ""
             <TextField
               size="small"
               fullWidth
-              placeholder="Words on the card"
-              value={effective.display_text?.en || ""}
-              onChange={(event) => patchValue({ display_text: { en: event.target.value } })}
+              placeholder={labels.rowWordsOnCard}
+              value={effective.display_text?.[admin.locale] || effective.display_text?.en || ""}
+              onChange={(event) => patchValue({ display_text: { ...(effective.display_text || {}), [admin.locale]: event.target.value } })}
             />
           )}
 
           {isInherited && !readOnly && state !== "hidden" && (
             <Chip
-              label="Override"
+              label={labels.rowOverride}
               size="small"
               onClick={() => setState("included")}
               sx={{ height: 22, fontSize: 11, cursor: "pointer" }}
@@ -267,19 +269,19 @@ function FeatureRow({ feature, value, inherited, readOnly = false, currency = ""
       {canPriceOverage && (
         <div className="d-flex align-items-center flex-wrap gap-2 mt-1 ms-1">
           <Typography variant="caption" sx={{ fontSize: 11.5, color: "#6b7280" }}>
-            Extra usage costs
+            {labels.rowExtraUsageCosts}
           </Typography>
           <TextField
             size="small"
             type="number"
-            placeholder="not billed"
+            placeholder={labels.rowNotBilled}
             value={value?.overage_price?.amount_minor ?? ""}
             onChange={(event) => patchOveragePrice({ amount_minor: toWholeNumber(event.target.value) })}
             inputProps={{ style: { textAlign: "right", fontSize: 12, padding: "4px 8px" } }}
             sx={{ width: 110 }}
           />
           <Typography variant="caption" sx={{ fontSize: 11.5, color: "#6b7280" }}>
-            {currency} per
+            {fillTemplate(labels.rowCurrencyPer, { currency })}
           </Typography>
           <TextField
             size="small"
@@ -291,7 +293,7 @@ function FeatureRow({ feature, value, inherited, readOnly = false, currency = ""
             sx={{ width: 90 }}
           />
           <Typography variant="caption" sx={{ fontSize: 11.5, color: "#6b7280" }}>
-            {feature.unit_plural || feature.unit || "units"}
+            {feature.unit_plural || feature.unit || labels.rowUnitsFallback}
           </Typography>
           <HelpHint help={admin.labels.help.overagePrice} size={13} />
         </div>

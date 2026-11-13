@@ -3,7 +3,7 @@ import { Button, Chip, Divider, LinearProgress, Typography } from "@mui/material
 import { openSnackbar } from "@link-loom/react-sdk";
 import HelpHint, { helpAdornment, helpHeader } from "../../shared/HelpHint.component";
 import { fetchMultipleEntities } from "../../../../../services/utils/entityServiceAdapter";
-import { formatDate as formatCalendarDate, formatAmountMinor, formatNumber as formatLocaleNumber } from "../../../../format/value-formatter";
+import { formatDate as formatCalendarDate, formatMoney, formatNumber as formatLocaleNumber } from "../../../../format/value-formatter";
 import { useMonetizationAdmin, withMonetizationAdmin } from "../../../../admin/MonetizationAdminContext";
 import { tint } from "../../../../admin/monetization-admin.theme";
 
@@ -18,21 +18,23 @@ const VOIDABLE_STATUSES = ["draft", "open"];
  */
 function SubscriptionPreview({ entity = null, planName = "" }) {
   const admin = useMonetizationAdmin();
+  const copy = admin.labels.catalog.subscriptionPreview;
+  const statusTitle = (entry, fallback = "") => admin.labels.studio.catalogTitles?.statuses?.[entry?.name || fallback] || entry?.title || fallback;
   const THEME_COLORS = admin.theme;
   const formatDate = (value) => formatCalendarDate(value, { locale: admin.locale }) || "—";
   const formatNumber = (value) => formatLocaleNumber(value, { locale: admin.locale });
 
-  const formatAmount = (amountMinor, exponent = 0) => {
+  const formatAmount = (amountMinor, exponent = 0, currency = "") => {
     if (!Number.isFinite(Number(amountMinor))) return "—";
-    return formatAmountMinor(amountMinor, exponent, { locale: admin.locale });
+    return formatMoney(amountMinor, currency, exponent, { locale: admin.locale, baseCurrency: admin.currency });
   };
 
   const describeRule = (rule) => {
-    if (rule.mode === "unlimited") return "Unlimited";
-    if (rule.mode === "excluded") return "Not included";
-    if (rule.mode === "addon") return "Purchasable separately";
-    if (rule.mode === "contract") return "By contract";
-    if (rule.value_type === "boolean") return rule.boolean_value ? "Included" : "Not included";
+    if (rule.mode === "unlimited") return copy.unlimited;
+    if (rule.mode === "excluded") return copy.notIncluded;
+    if (rule.mode === "addon") return copy.purchasable;
+    if (rule.mode === "contract") return copy.byContract;
+    if (rule.value_type === "boolean") return rule.boolean_value ? copy.included : copy.notIncluded;
     if (rule.value_type === "enum") return rule.string_value || "—";
     if (Number.isFinite(rule.number_value)) {
       return `${formatNumber(rule.number_value)}${rule.unit ? ` ${rule.unit}` : ""}`;
@@ -82,7 +84,7 @@ function SubscriptionPreview({ entity = null, planName = "" }) {
     setBusyInvoiceId("");
 
     if (!response?.success) {
-      openSnackbar(response?.message || "The invoice could not be updated.", "error");
+      openSnackbar(response?.message || copy.couldNotUpdate, "error");
       return;
     }
 
@@ -92,7 +94,9 @@ function SubscriptionPreview({ entity = null, planName = "" }) {
 
   const onMarkPaid = (invoice) => {
     const reference = window.prompt(
-      `Record ${formatAmount(invoice.amount_due_minor, invoice.currency_exponent)} ${invoice.currency} received for ${invoice.number}. Payment reference (e.g. the wire transfer number):`
+      copy.markPaidPrompt
+        .replace("{amount}", formatAmount(invoice.amount_due_minor, invoice.currency_exponent, invoice.currency))
+        .replace("{number}", invoice.number)
     );
     if (reference === null) return;
 
@@ -105,18 +109,18 @@ function SubscriptionPreview({ entity = null, planName = "" }) {
           currency: invoice.currency,
           payment_reference: reference.trim(),
         }),
-      `${invoice.number} marked paid.`
+      copy.markedPaid.replace("{number}", invoice.number)
     );
   };
 
   const onVoid = (invoice) => {
-    const reason = window.prompt(`Void ${invoice.number || "this draft"}? Say why — it stays in the history:`);
+    const reason = window.prompt(copy.voidPrompt.replace("{number}", invoice.number || copy.thisDraft));
     if (reason === null) return;
 
     runInvoiceCommand(
       invoice,
       () => admin.services.invoice.void({ id: invoice.id, reason: reason.trim() }),
-      `${invoice.number || "Draft"} voided.`
+      copy.voided.replace("{number}", invoice.number || copy.draft)
     );
   };
 
@@ -124,7 +128,7 @@ function SubscriptionPreview({ entity = null, planName = "" }) {
     runInvoiceCommand(
       invoice,
       () => admin.services.paymentAttempt.retry({ invoice_id: invoice.id }),
-      `A new payment attempt for ${invoice.number} was requested.`
+      copy.chargeRequested.replace("{number}", invoice.number)
     );
   };
 
@@ -143,33 +147,26 @@ function SubscriptionPreview({ entity = null, planName = "" }) {
 
   // Render
   return (
-    <div style={{ width: "min(720px, 92vw)", margin: "0 auto" }}>
+    <div style={{ width: "min(760px, 94vw)", margin: "0 auto" }}>
       <section className="card mb-0">
-        <header style={{ padding: "12px 60px 10px 24px", borderBottom: "1px solid #eef0f2" }}>
-          <small className="text-muted">Subscriptions</small>
-        </header>
-
         <section className="p-4" style={{ borderLeft: `5px solid ${THEME_COLORS.brandPrimary}` }}>
           <div className="d-flex align-items-center gap-2 flex-wrap">
-            <Typography variant="h6" sx={{ fontWeight: 700, m: 0 }}>
-              {entity.subject_label || entity.subject_identity}
+            <Typography variant="h6" component="h2" sx={{ fontSize: 18, fontWeight: 600, m: 0 }}>
+              {entity.subject_label || admin.labels.catalog.subscriptionList.unnamedCustomer}
             </Typography>
             <Chip
-              label={status?.title || status?.name || "Active"}
+              label={statusTitle(status) || copy.active}
               size="small"
               sx={{ height: 22, fontSize: 11, fontWeight: 600, backgroundColor: tint(statusColor, "1A"), color: statusColor }}
             />
           </div>
-          <Typography variant="caption" sx={{ fontFamily: "monospace", color: "#9ca3af" }}>
-            {entity.subject_type}:{entity.subject_identity}
-          </Typography>
         </section>
 
         <section className="px-4 py-3" style={{ backgroundColor: "#f5f7f9" }}>
           <div className="row mx-0 g-2">
             <div className="col-6 col-xl-3 px-1">
               <small className="text-muted d-block" style={{ fontSize: 11 }}>
-                Plan
+                {copy.plan}
               </small>
               <span className="fw-semibold" style={{ fontSize: 13 }}>
                 {planName || entity.plan_name_snapshot || entity.plan_slug_snapshot}
@@ -177,7 +174,7 @@ function SubscriptionPreview({ entity = null, planName = "" }) {
             </div>
             <div className="col-6 col-xl-3 px-1">
               <small className="text-muted d-block" style={{ fontSize: 11 }}>
-                Rules from version
+                {copy.rulesFromVersion}
               </small>
               <span className="fw-semibold" style={{ fontSize: 13, fontFamily: "monospace" }}>
                 {entity.plan_version_snapshot || "—"}
@@ -185,15 +182,15 @@ function SubscriptionPreview({ entity = null, planName = "" }) {
             </div>
             <div className="col-6 col-xl-3 px-1">
               <small className="text-muted d-block" style={{ fontSize: 11 }}>
-                Price agreed
+                {copy.priceAgreed}
               </small>
               <span className="fw-semibold" style={{ fontSize: 13 }}>
-                {formatAmount(entity.price_snapshot?.amount_minor, entity.currency_exponent_snapshot)} {entity.currency_snapshot}
+                {formatAmount(entity.price_snapshot?.amount_minor, entity.currency_exponent_snapshot, entity.currency_snapshot)}
               </span>
             </div>
             <div className="col-6 col-xl-3 px-1">
               <small className="text-muted d-block" style={{ fontSize: 11 }}>
-                Current period
+                {copy.currentPeriod}
               </small>
               <span className="fw-semibold" style={{ fontSize: 13 }}>
                 {formatDate(entity.current_period_start)} – {formatDate(entity.current_period_end)}
@@ -207,7 +204,7 @@ function SubscriptionPreview({ entity = null, planName = "" }) {
             variant="caption"
             sx={{ textTransform: "uppercase", letterSpacing: "0.06em", fontWeight: 600, color: "#9ca3af" }}
           >
-            The rules they were given
+            {copy.rulesGiven}
             <HelpHint help={admin.labels.help.rulesTheyKeep} className="ms-1" />
           </Typography>
 
@@ -245,7 +242,7 @@ function SubscriptionPreview({ entity = null, planName = "" }) {
                           }}
                         />
                         <small className="text-muted flex-shrink-0" style={{ fontSize: 11 }}>
-                          {formatNumber(metric.used)} used
+                          {formatNumber(metric.used)} {copy.used}
                         </small>
                       </div>
                     )}
@@ -254,7 +251,7 @@ function SubscriptionPreview({ entity = null, planName = "" }) {
               })
             ) : (
               <Typography variant="body2" sx={{ color: "#9ca3af" }}>
-                This subscription grants nothing measurable.
+                {copy.grantsNothing}
               </Typography>
             )}
           </div>
@@ -266,7 +263,7 @@ function SubscriptionPreview({ entity = null, planName = "" }) {
                 variant="caption"
                 sx={{ textTransform: "uppercase", letterSpacing: "0.06em", fontWeight: 600, color: "#9ca3af" }}
               >
-                Invoices
+                {copy.invoices}
                 <HelpHint help={admin.labels.help.invoices} className="ms-1" />
               </Typography>
               <div className="mt-1">
@@ -279,9 +276,9 @@ function SubscriptionPreview({ entity = null, planName = "" }) {
                     <div key={invoice.id} className="py-2" style={{ borderBottom: "1px solid #f3f4f6" }}>
                       <div className="d-flex justify-content-between align-items-center gap-2" style={{ fontSize: 12.5 }}>
                         <span className="d-flex align-items-center gap-2" style={{ minWidth: 0 }}>
-                          <span className="fw-semibold font-monospace">{invoice.number || "Draft"}</span>
+                          <span className="fw-semibold font-monospace">{invoice.number || copy.draft}</span>
                           <Chip
-                            label={invoice.status?.title || statusName}
+                            label={statusTitle(invoice.status, statusName)}
                             size="small"
                             sx={{
                               height: 18,
@@ -296,7 +293,7 @@ function SubscriptionPreview({ entity = null, planName = "" }) {
                           </span>
                         </span>
                         <span className="fw-semibold flex-shrink-0">
-                          {formatAmount(invoice.total_minor, invoice.currency_exponent)} {invoice.currency}
+                          {formatAmount(invoice.total_minor, invoice.currency_exponent, invoice.currency)}
                         </span>
                       </div>
                       {(invoice.payment?.attempt_count > 0 ||
@@ -305,9 +302,9 @@ function SubscriptionPreview({ entity = null, planName = "" }) {
                         <div className="d-flex justify-content-between align-items-center gap-2 mt-1 flex-wrap">
                           <small className="text-muted" style={{ fontSize: 11.5 }}>
                             {invoice.payment?.attempt_count
-                              ? `Payment attempt ${invoice.payment.attempt_count} of ${invoice.payment.max_attempts} · ${
-                                  invoice.payment.last_attempt_status || "scheduled"
-                                }${invoice.payment.next_attempt_at ? ` · next ${formatDate(invoice.payment.next_attempt_at)}` : ""}`
+                              ? `${copy.attemptLine.replace("{count}", invoice.payment.attempt_count).replace("{max}", invoice.payment.max_attempts)} · ${
+                                  invoice.payment.last_attempt_status || copy.scheduled
+                                }${invoice.payment.next_attempt_at ? ` · ${copy.next} ${formatDate(invoice.payment.next_attempt_at)}` : ""}`
                               : ""}
                           </small>
                           <span className="d-flex gap-1">
@@ -319,7 +316,7 @@ function SubscriptionPreview({ entity = null, planName = "" }) {
                                   onClick={() => onChargeAgain(invoice)}
                                   sx={{ textTransform: "none", fontSize: 12, minWidth: 0 }}
                                 >
-                                  Charge again
+                                  {copy.chargeAgain}
                                 </Button>
                                 <Button
                                   size="small"
@@ -328,7 +325,7 @@ function SubscriptionPreview({ entity = null, planName = "" }) {
                                   title={admin.labels.help.markPaid}
                                   sx={{ textTransform: "none", fontSize: 12, minWidth: 0, color: THEME_COLORS.successDark }}
                                 >
-                                  Mark paid
+                                  {copy.markPaid}
                                 </Button>
                               </>
                             )}
@@ -340,7 +337,7 @@ function SubscriptionPreview({ entity = null, planName = "" }) {
                                 title={admin.labels.help.voidInvoice}
                                 sx={{ textTransform: "none", fontSize: 12, minWidth: 0, color: THEME_COLORS.errorDark }}
                               >
-                                Void
+                                {copy.void}
                               </Button>
                             )}
                           </span>

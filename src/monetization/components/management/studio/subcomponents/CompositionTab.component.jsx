@@ -9,14 +9,7 @@ import { useMonetizationAdmin } from "../../../../admin/MonetizationAdminContext
 import { tint } from "../../../../admin/monetization-admin.theme";
 
 
-const OPERATIONS = [
-  { name: "multiply", title: "Multiply ×" },
-  { name: "set", title: "Set to" },
-  { name: "add", title: "Add +" },
-  { name: "unlimited", title: "Make unlimited" },
-  { name: "exclude", title: "Show crossed out" },
-  { name: "remove", title: "Drop from the card" },
-];
+const OPERATIONS = ["multiply", "set", "add", "unlimited", "exclude", "remove"];
 
 /**
  * What this plan inherits. Each include names a source — one plan, or every plan carrying a tag —
@@ -25,6 +18,7 @@ const OPERATIONS = [
 function CompositionTab({ plan, draft, onCompositionChange }) {
   const admin = useMonetizationAdmin();
   const THEME_COLORS = admin.theme;
+  const labels = admin.labels.studio;
   // Models
   const [products, setProducts] = useState([]);
   const [plansByProduct, setPlansByProduct] = useState(new Map());
@@ -95,7 +89,7 @@ function CompositionTab({ plan, draft, onCompositionChange }) {
                 <div className="d-flex flex-wrap align-items-start gap-2" style={{ minWidth: 0, flex: 1 }}>
                   <SelectField
                     size="small"
-                    label="Inherit from"
+                    label={labels.compositionInheritFrom}
                     value={sourceType}
                     onChange={(event) =>
                       patchInclude(index, {
@@ -104,15 +98,15 @@ function CompositionTab({ plan, draft, onCompositionChange }) {
                     }
                     sx={{ width: 150 }}
                   >
-                    <MenuItem value="plan">One plan</MenuItem>
-                    <MenuItem value="tag">Every plan tagged…</MenuItem>
+                    <MenuItem value="plan">{labels.compositionOnePlan}</MenuItem>
+                    <MenuItem value="tag">{labels.compositionEveryPlanTagged}</MenuItem>
                   </SelectField>
 
                   {sourceType === "plan" ? (
                     <>
                       <SelectField
                         size="small"
-                        label="Product"
+                        label={labels.compositionProduct}
                         value={sourceProductId}
                         onChange={(event) =>
                           patchInclude(index, { __product_id: event.target.value, source: { type: "plan", plan_id: "" } })
@@ -127,7 +121,7 @@ function CompositionTab({ plan, draft, onCompositionChange }) {
                       </SelectField>
                       <SelectField
                         size="small"
-                        label="Plan"
+                        label={labels.compositionPlan}
                         value={include.source?.plan_id || ""}
                         onChange={(event) => patchInclude(index, { source: { type: "plan", plan_id: event.target.value } })}
                         sx={{ minWidth: 160 }}
@@ -145,7 +139,7 @@ function CompositionTab({ plan, draft, onCompositionChange }) {
                   ) : (
                     <TextField
                       size="small"
-                      label="Tag"
+                      label={labels.compositionTag}
                       value={include.source?.tag || ""}
                       onChange={(event) => patchInclude(index, { source: { type: "tag", tag: event.target.value } })}
                       placeholder="ecosystem-premium"
@@ -158,7 +152,7 @@ function CompositionTab({ plan, draft, onCompositionChange }) {
                   <TextField
                     size="small"
                     type="number"
-                    label="Wins ties"
+                    label={labels.compositionWinsTies}
                     value={include.precedence ?? 0}
                     onChange={(event) => patchInclude(index, { precedence: Number(event.target.value) || 0 })}
                     InputProps={{ endAdornment: helpAdornment(admin.labels.help.precedence) }}
@@ -174,7 +168,7 @@ function CompositionTab({ plan, draft, onCompositionChange }) {
               {/* Overrides */}
               <div className="mt-2 ps-2" style={{ borderLeft: `2px solid ${tint(THEME_COLORS.brandPrimary, "33")}` }}>
                 <Typography variant="caption" sx={{ fontWeight: 600, fontSize: 11, color: "#6b7280" }}>
-                  Adjustments
+                  {labels.compositionAdjustments}
                   <HelpHint help={admin.labels.help.overrides} className="ms-1" />
                 </Typography>
 
@@ -182,7 +176,7 @@ function CompositionTab({ plan, draft, onCompositionChange }) {
                   <div key={overrideIndex} className="d-flex flex-wrap align-items-center gap-2 mt-1">
                     <TextField
                       size="small"
-                      label="Feature"
+                      label={labels.compositionFeature}
                       value={override.feature_slug || ""}
                       onChange={(event) => patchOverride(index, overrideIndex, { feature_slug: event.target.value })}
                       placeholder="workflow.runs.monthly"
@@ -191,14 +185,14 @@ function CompositionTab({ plan, draft, onCompositionChange }) {
                     />
                     <SelectField
                       size="small"
-                      label="Do"
+                      label={labels.compositionDo}
                       value={override.operation || "multiply"}
                       onChange={(event) => patchOverride(index, overrideIndex, { operation: event.target.value })}
                       sx={{ width: 160 }}
                     >
                       {OPERATIONS.map((operation) => (
-                        <MenuItem key={operation.name} value={operation.name}>
-                          {operation.title}
+                        <MenuItem key={operation} value={operation}>
+                          {labels.compositionOperations[operation]}
                         </MenuItem>
                       ))}
                     </SelectField>
@@ -206,7 +200,7 @@ function CompositionTab({ plan, draft, onCompositionChange }) {
                       <TextField
                         size="small"
                         type="number"
-                        label="Factor"
+                        label={labels.compositionFactor}
                         value={override.factor ?? 2}
                         onChange={(event) => patchOverride(index, overrideIndex, { factor: Number(event.target.value) || 1 })}
                         sx={{ width: 90 }}
@@ -216,7 +210,7 @@ function CompositionTab({ plan, draft, onCompositionChange }) {
                       <TextField
                         size="small"
                         type="number"
-                        label="Amount"
+                        label={labels.compositionAmount}
                         value={override.delta ?? 0}
                         onChange={(event) => patchOverride(index, overrideIndex, { delta: Number(event.target.value) || 0 })}
                         sx={{ width: 100 }}
@@ -226,7 +220,7 @@ function CompositionTab({ plan, draft, onCompositionChange }) {
                       <TextField
                         size="small"
                         type="number"
-                        label="Value"
+                        label={labels.compositionValue}
                         value={override.number_value ?? ""}
                         onChange={(event) =>
                           patchOverride(index, overrideIndex, {
@@ -248,7 +242,7 @@ function CompositionTab({ plan, draft, onCompositionChange }) {
                 ))}
 
                 <Chip
-                  label="Add adjustment"
+                  label={labels.compositionAddAdjustment}
                   size="small"
                   icon={<AddIcon sx={{ fontSize: 14 }} />}
                   onClick={() =>
@@ -266,7 +260,7 @@ function CompositionTab({ plan, draft, onCompositionChange }) {
 
         {!includes.length && (
           <div className="alert alert-secondary border-0 text-center">
-            This plan inherits nothing — everything on its card is its own. Add a source to build a package.
+            {labels.compositionEmpty}
           </div>
         )}
 
@@ -286,7 +280,7 @@ function CompositionTab({ plan, draft, onCompositionChange }) {
             color: THEME_COLORS.brandPrimary,
           }}
         >
-          Inherit from a plan or tag
+          {labels.compositionAddInclude}
         </Button>
       </div>
     </section>

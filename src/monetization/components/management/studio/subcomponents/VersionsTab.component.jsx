@@ -3,7 +3,7 @@ import { Button, Chip, CircularProgress, Typography } from "@mui/material";
 import { History as HistoryIcon } from "@mui/icons-material";
 import { PopUp, openSnackbar } from "@link-loom/react-sdk";
 import SectionIntro from "../../shared/SectionIntro.component";
-import { formatDateTime } from "../../../../format/value-formatter";
+import { fillTemplate, formatDateTime } from "../../../../format/value-formatter";
 import { useMonetizationAdmin } from "../../../../admin/MonetizationAdminContext";
 import { tint } from "../../../../admin/monetization-admin.theme";
 
@@ -13,6 +13,10 @@ const STATUS_COLORS = {
   published: "#0288d1",
   deprecated: "#795548",
 };
+
+// Label text marks bold fragments with ** so translations keep their own word order.
+const renderRich = (text) =>
+  text.split("**").map((part, index) => (index % 2 ? <strong key={index}>{part}</strong> : <React.Fragment key={index}>{part}</React.Fragment>));
 
 /**
  * The plan's versions, and the two deliberate steps between a draft and the storefront.
@@ -24,6 +28,7 @@ const STATUS_COLORS = {
 function VersionsTab({ plan, versions, subscriptions, onChanged }) {
   const admin = useMonetizationAdmin();
   const THEME_COLORS = admin.theme;
+  const labels = admin.labels.studio;
   const formatDate = (value) => formatDateTime(value, { locale: admin.locale }) || "—";
 
   // Models
@@ -60,20 +65,16 @@ function VersionsTab({ plan, versions, subscriptions, onChanged }) {
     setIsWorking(false);
 
     if (!response?.success) {
-      openSnackbar(response?.message || "That could not be done.", "error");
+      openSnackbar(response?.message || labels.versionsFailed, "error");
       return;
     }
 
     const warnings = response?.result?.warnings || [];
     if (warnings.length) {
-      openSnackbar(`Done, with a note: ${warnings[0]}`, "warning");
+      openSnackbar(fillTemplate(labels.versionsDoneWithNote, { note: warnings[0] }), "warning");
     } else {
       openSnackbar(
-        dialog.action === "publish"
-          ? "Version published."
-          : dialog.action === "activate"
-            ? "This version is now on sale."
-            : "New draft created.",
+        labels.versionsDone[dialog.action],
         "success"
       );
     }
@@ -114,20 +115,20 @@ function VersionsTab({ plan, versions, subscriptions, onChanged }) {
                   {version.version}
                 </Typography>
                 <Chip
-                  label={version.status?.title || statusName}
+                  label={labels.catalogTitles?.versionStatuses?.[statusName] || version.status?.title || statusName}
                   size="small"
                   sx={{ height: 20, fontSize: 10, fontWeight: 600, backgroundColor: tint(color, "1A"), color }}
                 />
                 {version.is_active && (
                   <Chip
-                    label="On sale"
+                    label={labels.onSale}
                     size="small"
                     sx={{ height: 20, fontSize: 10, fontWeight: 600, backgroundColor: tint("#2e7d32", "1A"), color: "#2e7d32" }}
                   />
                 )}
                 {subscribers > 0 && (
                   <Chip
-                    label={`${subscribers} customer${subscribers === 1 ? "" : "s"}`}
+                    label={fillTemplate(subscribers === 1 ? labels.versionsCustomersOne : labels.versionsCustomersOther, { count: subscribers })}
                     size="small"
                     variant="outlined"
                     sx={{ height: 20, fontSize: 10 }}
@@ -135,7 +136,7 @@ function VersionsTab({ plan, versions, subscriptions, onChanged }) {
                 )}
                 {version.published_at && (
                   <Typography variant="caption" sx={{ color: "#9ca3af" }}>
-                    published {formatDate(version.published_at)}
+                    {fillTemplate(labels.versionsPublishedAt, { date: formatDate(version.published_at) })}
                   </Typography>
                 )}
               </div>
@@ -149,7 +150,7 @@ function VersionsTab({ plan, versions, subscriptions, onChanged }) {
                     onClick={() => setDialog({ action: "publish", version })}
                     sx={{ textTransform: "none", fontWeight: 600, fontSize: 12, backgroundColor: THEME_COLORS.brandPrimary }}
                   >
-                    Publish…
+                    {labels.versionsPublishAction}
                   </Button>
                 )}
                 {statusName === "published" && !version.is_active && (
@@ -160,7 +161,7 @@ function VersionsTab({ plan, versions, subscriptions, onChanged }) {
                     onClick={() => setDialog({ action: "activate", version })}
                     sx={{ textTransform: "none", fontWeight: 600, fontSize: 12, backgroundColor: THEME_COLORS.successDark }}
                   >
-                    Put on sale…
+                    {labels.versionsActivateAction}
                   </Button>
                 )}
                 {statusName !== "draft" && (
@@ -170,7 +171,7 @@ function VersionsTab({ plan, versions, subscriptions, onChanged }) {
                     onClick={() => setDialog({ action: "duplicate", version })}
                     sx={{ textTransform: "none", fontWeight: 600, fontSize: 12 }}
                   >
-                    New draft from this
+                    {labels.versionsDuplicateAction}
                   </Button>
                 )}
               </div>
@@ -192,46 +193,26 @@ function VersionsTab({ plan, versions, subscriptions, onChanged }) {
             <section className="card mb-0">
               <section className="p-4">
                 <Typography variant="h6" sx={{ fontWeight: 700, mb: 1 }}>
-                  {dialog.action === "publish" && `Publish ${dialog.version.version}`}
-                  {dialog.action === "activate" && `Put ${dialog.version.version} on sale`}
-                  {dialog.action === "duplicate" && `Draft from ${dialog.version.version}`}
+                  {fillTemplate(labels.versionsDialogTitle[dialog.action], { version: dialog.version.version })}
                 </Typography>
 
-                {dialog.action === "publish" && (
-                  <Typography variant="body2" sx={{ color: "#4b5563", lineHeight: 1.6 }}>
-                    Publishing <strong>freezes this draft</strong> — it can no longer be edited. It is{" "}
-                    <strong>not on sale yet</strong>: that is a separate step, so a price can never go live by accident.
-                    {totalSubscribers > 0 && (
-                      <>
-                        {" "}
-                        The <strong>{totalSubscribers}</strong> customer{totalSubscribers === 1 ? "" : "s"} already subscribed{" "}
-                        {totalSubscribers === 1 ? "is" : "are"} not affected — they keep exactly what they bought.
-                      </>
-                    )}
-                  </Typography>
-                )}
-
-                {dialog.action === "activate" && (
-                  <Typography variant="body2" sx={{ color: "#4b5563", lineHeight: 1.6 }}>
-                    <strong>{dialog.version.version}</strong> becomes what people see and buy. The version currently on sale stops
-                    being offered.{" "}
-                    {totalSubscribers > 0 ? (
-                      <>
-                        The <strong>{totalSubscribers}</strong> customer{totalSubscribers === 1 ? "" : "s"} already subscribed
-                        keep their current rules and price — putting this on sale <strong>moves nobody</strong>.
-                      </>
-                    ) : (
-                      "Nobody is subscribed yet, so this only changes what new customers get."
-                    )}
-                  </Typography>
-                )}
-
-                {dialog.action === "duplicate" && (
-                  <Typography variant="body2" sx={{ color: "#4b5563", lineHeight: 1.6 }}>
-                    A new draft starts from everything <strong>{dialog.version.version}</strong> says — its features, inheritance
-                    and prices — ready to edit without touching what is on sale.
-                  </Typography>
-                )}
+                <Typography variant="body2" sx={{ color: "#4b5563", lineHeight: 1.6 }}>
+                  {renderRich(fillTemplate(labels.versionsDialogBody[dialog.action], { version: dialog.version.version }))}
+                  {dialog.action !== "duplicate" && totalSubscribers > 0 && (
+                    <>
+                      {" "}
+                      {renderRich(
+                        fillTemplate(
+                          totalSubscribers === 1
+                            ? labels.versionsSubscribedOne[dialog.action]
+                            : labels.versionsSubscribedOther[dialog.action],
+                          { count: totalSubscribers }
+                        )
+                      )}
+                    </>
+                  )}
+                  {dialog.action === "activate" && totalSubscribers === 0 && <> {labels.versionsNobodySubscribed}</>}
+                </Typography>
               </section>
 
               <footer
@@ -239,7 +220,7 @@ function VersionsTab({ plan, versions, subscriptions, onChanged }) {
                 style={{ borderTop: "1px solid #eef0f2" }}
               >
                 <Button onClick={() => setDialog(null)} sx={{ textTransform: "none", color: "#9ca3af" }}>
-                  Cancel
+                  {labels.versionsCancel}
                 </Button>
                 <Button
                   variant="contained"
@@ -253,9 +234,7 @@ function VersionsTab({ plan, versions, subscriptions, onChanged }) {
                     backgroundColor: dialog.action === "activate" ? THEME_COLORS.successDark : THEME_COLORS.brandPrimary,
                   }}
                 >
-                  {dialog.action === "publish" && `Publish ${dialog.version.version}`}
-                  {dialog.action === "activate" && "Put it on sale"}
-                  {dialog.action === "duplicate" && "Create the draft"}
+                  {fillTemplate(labels.versionsConfirm[dialog.action], { version: dialog.version.version })}
                 </Button>
               </footer>
             </section>

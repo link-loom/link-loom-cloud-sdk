@@ -43,6 +43,7 @@ export function MonetizationAdminProvider({
   labels,
   theme,
   locale,
+  language,
   currency,
   minorUnits,
   getHref,
@@ -54,14 +55,18 @@ export function MonetizationAdminProvider({
 
   const value = useMemo(() => {
     const resolvedLocale = locale || parent?.locale || DEFAULT_LOCALE;
+    // The language of the copy is not the locale of the formats: a host may format with the region of its
+    // organization while the reader asked for another language.
+    const resolvedLanguage = String(language || parent?.language || resolvedLocale).slice(0, 2).toLowerCase();
     const resolvedGetHref = getHref || parent?.getHref;
     const resolvedOnNavigate = onNavigate || parent?.onNavigate;
 
     return {
       services: { ...(parent?.services || {}), ...(services || {}) },
-      labels: labels || !parent ? resolveAdminLabels(resolvedLocale, labels) : parent.labels,
+      labels: labels || !parent ? resolveAdminLabels(resolvedLanguage, labels) : parent.labels,
       theme: { ...(parent?.theme || MONETIZATION_ADMIN_THEME), ...(theme || {}) },
       locale: resolvedLocale,
+      language: resolvedLanguage,
       currency: currency || parent?.currency || "",
       minorUnits: Number.isFinite(minorUnits) ? minorUnits : parent?.minorUnits,
       actor: actor || parent?.actor || null,
@@ -69,7 +74,7 @@ export function MonetizationAdminProvider({
       onNavigate: resolvedOnNavigate,
       ...buildNavigation({ getHref: resolvedGetHref, onNavigate: resolvedOnNavigate }),
     };
-  }, [services, labels, theme, locale, currency, minorUnits, getHref, onNavigate, actor, parent]);
+  }, [services, labels, theme, locale, language, currency, minorUnits, getHref, onNavigate, actor, parent]);
 
   return <MonetizationAdminContext.Provider value={value}>{children}</MonetizationAdminContext.Provider>;
 }
@@ -86,7 +91,7 @@ export function useMonetizationAdmin() {
 
 /**
  * Turns a management component into one that takes the shared properties directly:
- * `services`, `labels`, `theme`, `locale`, `currency`, `minorUnits`, `getHref`, `onNavigate` and `actor`.
+ * `services`, `labels`, `theme`, `locale`, `language`, `currency`, `minorUnits`, `getHref`, `onNavigate` and `actor`.
  */
 export function withMonetizationAdmin(Component) {
   const shared = ["services", "labels", "theme", "locale", "currency", "minorUnits", "getHref", "onNavigate", "actor"];

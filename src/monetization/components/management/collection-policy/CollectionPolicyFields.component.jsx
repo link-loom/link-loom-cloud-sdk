@@ -3,6 +3,7 @@ import { MenuItem, TextField } from "@mui/material";
 import HelpHint, { helpAdornment, helpHeader } from "../shared/HelpHint.component";
 import SelectField from "../shared/SelectField.component";
 import { useMonetizationAdmin } from "../../../admin/MonetizationAdminContext";
+import { fillTemplate } from "../../../format/value-formatter";
 
 
 const toWholeNumber = (raw) => (raw === "" ? undefined : Math.max(0, Math.round(Number(raw))));
@@ -17,15 +18,21 @@ const toWholeNumber = (raw) => (raw === "" ? undefined : Math.max(0, Math.round(
  */
 function CollectionPolicyFields({ value, fallback = {}, catalogs, plans = [], disabled = false, onChange }) {
   const admin = useMonetizationAdmin();
+  const labels = admin.labels.studio;
   const policy = value || {};
   const units = Object.values(catalogs?.retry_interval_units || {});
   const actions = Object.values(catalogs?.exhausted_actions || {});
   const retryInterval = policy.retry_interval || {};
   const fallbackInterval = fallback.retry_interval || {};
   const effectiveAction = policy.on_exhausted || fallback.on_exhausted;
-  const actionTitle = (name) => actions.find((action) => action.name === name)?.title || name || "";
-  const unitTitle = (name) => units.find((unit) => unit.name === name)?.title?.toLowerCase() || name || "";
+  const actionTitle = (name) =>
+    labels.catalogTitles?.exhaustedActions?.[name] || actions.find((action) => action.name === name)?.title || name || "";
+  const unitTitle = (name) =>
+    labels.catalogTitles?.retryUnits?.[name] || units.find((unit) => unit.name === name)?.title?.toLowerCase() || name || "";
+  const capitalized = (text) => (text ? text.charAt(0).toUpperCase() + text.slice(1) : "");
   const planName = (id) => plans.find((plan) => plan.id === id)?.name || "";
+
+  const paymentTermsDays = policy.payment_terms_days ?? fallback.payment_terms_days;
 
   // Component Functions
   const patch = (fields) => {
@@ -57,7 +64,7 @@ function CollectionPolicyFields({ value, fallback = {}, catalogs, plans = [], di
           fullWidth
           size="small"
           type="number"
-          label="Days to pay after an invoice"
+          label={labels.policyPaymentTerms}
           value={policy.payment_terms_days ?? ""}
           placeholder={String(fallback.payment_terms_days ?? "")}
           disabled={disabled}
@@ -71,7 +78,7 @@ function CollectionPolicyFields({ value, fallback = {}, catalogs, plans = [], di
           fullWidth
           size="small"
           type="number"
-          label="Attempts before giving up"
+          label={labels.policyMaxAttempts}
           value={policy.max_attempts ?? ""}
           placeholder={String(fallback.max_attempts ?? "")}
           disabled={disabled}
@@ -85,7 +92,7 @@ function CollectionPolicyFields({ value, fallback = {}, catalogs, plans = [], di
           fullWidth
           size="small"
           type="number"
-          label="Retry every"
+          label={labels.policyRetryEvery}
           value={retryInterval.value ?? ""}
           placeholder={String(fallbackInterval.value ?? "")}
           disabled={disabled}
@@ -97,7 +104,7 @@ function CollectionPolicyFields({ value, fallback = {}, catalogs, plans = [], di
         <SelectField
           fullWidth
           size="small"
-          label="Unit"
+          label={labels.policyUnit}
           value={retryInterval.unit || fallbackInterval.unit || ""}
           disabled={disabled}
           onChange={(event) => patchRetryInterval({ unit: event.target.value })}
@@ -105,7 +112,7 @@ function CollectionPolicyFields({ value, fallback = {}, catalogs, plans = [], di
         >
           {units.map((unit) => (
             <MenuItem key={unit.name} value={unit.name}>
-              {unit.title}
+              {capitalized(labels.catalogTitles?.retryUnits?.[unit.name]) || unit.title}
             </MenuItem>
           ))}
         </SelectField>
@@ -115,7 +122,7 @@ function CollectionPolicyFields({ value, fallback = {}, catalogs, plans = [], di
           fullWidth
           size="small"
           type="number"
-          label="Hours to wait for the payment provider"
+          label={labels.policyResponseTimeout}
           value={policy.response_timeout_hours ?? ""}
           placeholder={String(fallback.response_timeout_hours ?? "")}
           disabled={disabled}
@@ -128,21 +135,21 @@ function CollectionPolicyFields({ value, fallback = {}, catalogs, plans = [], di
         <SelectField
           fullWidth
           size="small"
-          label="When every attempt fails"
+          label={labels.policyOnExhausted}
           value={policy.on_exhausted || ""}
           disabled={disabled}
           onChange={(event) => patch({ on_exhausted: event.target.value })}
           SelectProps={{
             displayEmpty: true,
-            renderValue: (selected) => actionTitle(selected) || `${actionTitle(fallback.on_exhausted)} (inherited)`,
+            renderValue: (selected) => actionTitle(selected) || fillTemplate(labels.policyInheritedValue, { value: actionTitle(fallback.on_exhausted) }),
           }}
           InputLabelProps={{ shrink: true }}
           InputProps={{ endAdornment: helpAdornment(admin.labels.help.onExhausted) }}
         >
-          <MenuItem value="">{`Inherit — ${actionTitle(fallback.on_exhausted)}`}</MenuItem>
+          <MenuItem value="">{fillTemplate(labels.policyInheritOption, { value: actionTitle(fallback.on_exhausted) })}</MenuItem>
           {actions.map((action) => (
             <MenuItem key={action.name} value={action.name}>
-              {action.title}
+              {capitalized(labels.catalogTitles?.exhaustedActions?.[action.name]) || action.title}
             </MenuItem>
           ))}
         </SelectField>
@@ -152,7 +159,7 @@ function CollectionPolicyFields({ value, fallback = {}, catalogs, plans = [], di
           <SelectField
             fullWidth
             size="small"
-            label="Plan they move to"
+            label={labels.policyDowngradePlan}
             value={policy.downgrade_plan_id || ""}
             disabled={disabled}
             onChange={(event) => patch({ downgrade_plan_id: event.target.value })}
@@ -160,7 +167,7 @@ function CollectionPolicyFields({ value, fallback = {}, catalogs, plans = [], di
               displayEmpty: true,
               renderValue: (selected) =>
                 planName(selected) ||
-                (fallback.downgrade_plan_id ? `${planName(fallback.downgrade_plan_id)} (inherited)` : "Choose a plan"),
+                (fallback.downgrade_plan_id ? fillTemplate(labels.policyInheritedValue, { value: planName(fallback.downgrade_plan_id) }) : labels.policyChoosePlan),
             }}
             InputLabelProps={{ shrink: true }}
           >
@@ -174,13 +181,13 @@ function CollectionPolicyFields({ value, fallback = {}, catalogs, plans = [], di
       )}
       <div className="col-12 px-1">
         <small className="text-muted" style={{ fontSize: 12 }}>
-          {`Due ${
-            (policy.payment_terms_days ?? fallback.payment_terms_days)
-              ? `${policy.payment_terms_days ?? fallback.payment_terms_days} days after`
-              : "the day"
-          } the invoice is issued, retried every ${retryInterval.value ?? fallbackInterval.value ?? "—"} ${unitTitle(
-            retryInterval.unit || fallbackInterval.unit
-          )} up to ${policy.max_attempts ?? fallback.max_attempts ?? "—"} attempts; then: ${actionTitle(effectiveAction).toLowerCase()}.`}
+          {fillTemplate(paymentTermsDays ? labels.policySummaryDays : labels.policySummarySameDay, {
+            days: paymentTermsDays,
+            every: retryInterval.value ?? fallbackInterval.value ?? "—",
+            unit: unitTitle(retryInterval.unit || fallbackInterval.unit),
+            attempts: policy.max_attempts ?? fallback.max_attempts ?? "—",
+            action: actionTitle(effectiveAction).toLowerCase(),
+          })}
         </small>
       </div>
     </div>

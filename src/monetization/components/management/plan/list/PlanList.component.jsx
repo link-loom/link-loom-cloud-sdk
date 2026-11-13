@@ -25,12 +25,6 @@ const PlaceholderComponent = () => (
   </Placeholder>
 );
 
-const VARIANT_LABELS = {
-  standard: "Card",
-  highlighted: "Highlighted",
-  banner: "Banner",
-};
-
 /**
  * The plans of one product. The row's primary action opens the studio — the list is for finding a
  * plan, not for editing one.
@@ -38,6 +32,7 @@ const VARIANT_LABELS = {
 function PlanList({ productId = "", refreshKey = 0, onOpenPlan = null }) {
   const admin = useMonetizationAdmin();
   const THEME_COLORS = admin.theme;
+  const copy = admin.labels.catalog.planList;
   // Hooks
 
   // Models
@@ -54,27 +49,27 @@ function PlanList({ productId = "", refreshKey = 0, onOpenPlan = null }) {
   const actions = [
     {
       id: "copy",
-      label: "Copy Actions",
+      label: copy.copyActions,
       type: "group",
       items: [
-        { id: "copy-id", label: "Copy Id" },
-        { id: "copy-link", label: "Copy link" },
-        { id: "new-tab", label: "New tab" },
+        { id: "copy-id", label: copy.copyId },
+        { id: "copy-link", label: copy.copyLink },
+        { id: "new-tab", label: copy.newTab },
       ],
     },
     {
       id: "open-studio",
       icon: <DesignServicesIcon className="me-1 text-secondary" fontSize="small" />,
-      label: "Open studio",
+      label: copy.openStudio,
       type: "action",
     },
-    { id: "delete", icon: <DeleteIcon className="me-1 text-secondary" fontSize="small" />, label: "Delete", type: "action" },
+    { id: "delete", icon: <DeleteIcon className="me-1 text-secondary" fontSize="small" />, label: copy.delete, type: "action" },
   ];
 
   const columns = [
     {
       field: "name",
-      headerName: "Plan",
+      headerName: copy.plan,
       flex: 1,
       minWidth: 160,
       renderCell: (params) => (
@@ -96,8 +91,8 @@ function PlanList({ productId = "", refreshKey = 0, onOpenPlan = null }) {
     },
     {
       field: "slug",
-      headerName: "Permanent name",
-      renderHeader: () => helpHeader("Permanent name", admin.labels.help.planSlug),
+      headerName: copy.permanentName,
+      renderHeader: () => helpHeader(copy.permanentName, admin.labels.help.planSlug),
       flex: 0.9,
       minWidth: 140,
       renderCell: (params) => (
@@ -108,39 +103,39 @@ function PlanList({ productId = "", refreshKey = 0, onOpenPlan = null }) {
     },
     {
       field: "active_version_id",
-      headerName: "On sale",
-      renderHeader: () => helpHeader("On sale", admin.labels.help.versionActive),
+      headerName: copy.onSale,
+      renderHeader: () => helpHeader(copy.onSale, admin.labels.help.versionActive),
       flex: 0.8,
       minWidth: 120,
       renderCell: (params) => (
         <section className="w-100">
           {params.row?.active_version_id ? (
             <Chip
-              label="On sale"
+              label={copy.onSale}
               size="small"
               sx={{ height: 20, fontSize: 10, fontWeight: 600, backgroundColor: tint("#2e7d32", "1A"), color: "#2e7d32" }}
             />
           ) : (
-            <Chip label="Nothing on sale yet" size="small" variant="outlined" sx={{ height: 20, fontSize: 10 }} />
+            <Chip label={copy.nothingOnSale} size="small" variant="outlined" sx={{ height: 20, fontSize: 10 }} />
           )}
         </section>
       ),
     },
     {
       field: "card_variant",
-      headerName: "Card style",
-      renderHeader: () => helpHeader("Card style", admin.labels.help.cardVariant),
+      headerName: copy.cardStyle,
+      renderHeader: () => helpHeader(copy.cardStyle, admin.labels.help.cardVariant),
       flex: 0.6,
       minWidth: 100,
       renderCell: (params) => (
         <section className="w-100" style={{ fontSize: 12 }}>
-          {VARIANT_LABELS[params.row?.card_variant] || "Card"}
+          {copy.variants[params.row?.card_variant] || copy.variants.standard}
         </section>
       ),
     },
     {
       field: "tags",
-      headerName: "Tags",
+      headerName: copy.tags,
       flex: 0.8,
       minWidth: 120,
       renderCell: (params) => (
@@ -163,7 +158,7 @@ function PlanList({ productId = "", refreshKey = 0, onOpenPlan = null }) {
     },
     {
       field: "actions",
-      headerName: "Actions",
+      headerName: copy.actions,
       type: "string",
       sortable: false,
       disableColumnMenu: true,
@@ -182,25 +177,25 @@ function PlanList({ productId = "", refreshKey = 0, onOpenPlan = null }) {
         openPlan(entity);
         break;
       case "delete": {
-        const confirmed = window.confirm(`Delete "${entity?.name}"? Existing subscriptions keep their stamped rules.`);
+        const confirmed = window.confirm(copy.confirmDelete.replace("{name}", entity?.name));
         if (!confirmed) return;
 
         const response = await deleteEntityRecord({ service: admin.services.plan, payload: { id: entity.id } });
         if (!response?.success) {
-          openSnackbar(response?.message || "The plan could not be deleted.", "error");
+          openSnackbar(response?.message || copy.couldNotDelete, "error");
           return;
         }
-        openSnackbar("Plan deleted.", "success");
+        openSnackbar(copy.planDeleted, "success");
         initializeComponent();
         break;
       }
       case "copy-id":
         navigator.clipboard.writeText(entity?.id || "");
-        openSnackbar("Id copied!", "success");
+        openSnackbar(copy.idCopied, "success");
         break;
       case "copy-link":
         navigator.clipboard.writeText(admin.absoluteHrefFor(studioTarget(entity)));
-        openSnackbar("Link copied!", "success");
+        openSnackbar(copy.linkCopied, "success");
         break;
       case "new-tab":
         window.open(admin.hrefFor(studioTarget(entity)), "_blank");
@@ -268,7 +263,7 @@ function PlanList({ productId = "", refreshKey = 0, onOpenPlan = null }) {
           }}
         >
           <AddIcon fontSize="small" sx={{ mr: 0.5, fontSize: 16 }} />
-          Create plan
+          {copy.createPlan}
         </Button>
       </section>
 
@@ -276,14 +271,15 @@ function PlanList({ productId = "", refreshKey = 0, onOpenPlan = null }) {
         <PlaceholderComponent />
       ) : !productId ? (
         <div className="alert alert-secondary text-center border-0 w-75 mx-auto">
-          Plans live inside a <strong>product</strong> — open one from the products list to see what it sells.
+          {copy.needsProductLead} <strong>{copy.needsProductEmphasis}</strong>{copy.needsProductTail}
         </div>
       ) : !entities.length ? (
         <div className="alert alert-secondary text-center border-0 w-75 mx-auto">
-          No plans <strong>yet</strong>. Create the first thing a customer of this product can be on.
+          {copy.emptyLead} <strong>{copy.emptyEmphasis}</strong>{copy.emptyTail}
         </div>
       ) : (
         <DataGrid
+          locale={admin.language}
           columns={columns}
           rows={entities}
           actions={actions}

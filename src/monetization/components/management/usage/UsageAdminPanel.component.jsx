@@ -19,6 +19,7 @@ import { tint } from "../../../admin/monetization-admin.theme";
 function UsageAdminPanel({ productId = "" }) {
   const admin = useMonetizationAdmin();
   const THEME_COLORS = admin.theme;
+  const copy = admin.labels.catalog.usageAdmin;
   const formatNumber = (value) => formatLocaleNumber(Number(value) || 0, { locale: admin.locale });
   const formatDate = (value) => formatCalendarDate(value, { locale: admin.locale }) || "—";
 
@@ -39,7 +40,7 @@ function UsageAdminPanel({ productId = "" }) {
     event?.preventDefault?.();
 
     if (!subjectIdentity.trim()) {
-      openSnackbar("Type the Veripass identity to look up.", "error");
+      openSnackbar(copy.typeIdentity, "error");
       return;
     }
 
@@ -70,7 +71,7 @@ function UsageAdminPanel({ productId = "" }) {
 
   const askEngine = async () => {
     if (!testerMetric.trim()) {
-      openSnackbar("Pick the metric to ask about.", "error");
+      openSnackbar(copy.pickMetric, "error");
       return;
     }
 
@@ -112,7 +113,7 @@ function UsageAdminPanel({ productId = "" }) {
           <TextField
             fullWidth
             size="small"
-            label="Veripass identity"
+            label={copy.identity}
             value={subjectIdentity}
             onChange={(event) => setSubjectIdentity(event.target.value)}
             placeholder="veripass-…"
@@ -124,13 +125,13 @@ function UsageAdminPanel({ productId = "" }) {
           <SelectField
             fullWidth
             size="small"
-            label="Kind"
+            label={copy.kind}
             value={subjectType}
             onChange={(event) => setSubjectType(event.target.value)}
           >
-            <MenuItem value="organization">Organization</MenuItem>
-            <MenuItem value="user">Person</MenuItem>
-            <MenuItem value="other">System</MenuItem>
+            <MenuItem value="organization">{copy.kindOrganization}</MenuItem>
+            <MenuItem value="user">{copy.kindPerson}</MenuItem>
+            <MenuItem value="other">{copy.kindSystem}</MenuItem>
           </SelectField>
         </div>
         <Button
@@ -147,18 +148,18 @@ function UsageAdminPanel({ productId = "" }) {
             "&:hover": { backgroundColor: "var(--ct-bg-topbar-dark)", opacity: 0.92 },
           }}
         >
-          Look up
+          {copy.lookUp}
         </Button>
       </form>
 
       {!hasSearched ? (
         <div className="alert alert-secondary text-center border-0 w-75 mx-auto">
-          Type a <strong>Veripass identity</strong> to see what they are on and what they have used.
+          {copy.emptyLead} <strong>{copy.emptyEmphasis}</strong>{copy.emptyTail}
         </div>
       ) : !summary?.subscription_id ? (
         !isLoading && (
           <div className="alert alert-secondary text-center border-0 w-75 mx-auto">
-            No live plan found for that identity{productId ? " in this product" : ""}.
+            {copy.noPlan}{productId ? copy.noPlanInProduct : ""}.
           </div>
         )
       ) : (
@@ -205,7 +206,7 @@ function UsageAdminPanel({ productId = "" }) {
                   <Typography variant="h6" sx={{ fontWeight: 700, mt: 0.25 }}>
                     {formatNumber(metric.used)}
                     <span style={{ fontWeight: 400, fontSize: "0.8rem", color: "#6b7280", marginLeft: 6 }}>
-                      {metric.limit === null ? "· Unlimited" : `of ${formatNumber(metric.limit)}`}
+                      {metric.limit === null ? `· ${copy.unlimited}` : copy.ofLimit.replace("{limit}", formatNumber(metric.limit))}
                     </span>
                   </Typography>
                   {hasBar ? (
@@ -225,12 +226,12 @@ function UsageAdminPanel({ productId = "" }) {
                     />
                   ) : (
                     <Typography variant="caption" sx={{ color: "#9ca3af", display: "block", mt: 1 }}>
-                      No ceiling
+                      {copy.noCeiling}
                     </Typography>
                   )}
                   {metric.rejected > 0 && (
                     <Typography variant="caption" sx={{ color: "#c62828", fontWeight: 600, display: "block", mt: 0.5 }}>
-                      {formatNumber(metric.rejected)} refused
+                      {formatNumber(metric.rejected)} {copy.refused}
                       <HelpHint help={admin.labels.help.rejectedCount} className="ms-1" />
                     </Typography>
                   )}
@@ -241,7 +242,7 @@ function UsageAdminPanel({ productId = "" }) {
 
           <section className="rounded p-3" style={{ backgroundColor: tint(THEME_COLORS.brandPrimary, "0A") }}>
             <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 0.5 }}>
-              Ask the engine
+              {copy.askEngine}
               <HelpHint help={admin.labels.help.usageTester} className="ms-1" />
             </Typography>
             <div className="d-flex flex-wrap align-items-start gap-2">
@@ -250,7 +251,7 @@ function UsageAdminPanel({ productId = "" }) {
                   <SelectField
                     fullWidth
                     size="small"
-                    label="Metric"
+                    label={copy.metric}
                     value={testerMetric}
                     onChange={(event) => setTesterMetric(event.target.value)}
                   >
@@ -264,7 +265,7 @@ function UsageAdminPanel({ productId = "" }) {
                   <TextField
                     fullWidth
                     size="small"
-                    label="Metric"
+                    label={copy.metric}
                     value={testerMetric}
                     onChange={(event) => setTesterMetric(event.target.value)}
                   />
@@ -283,7 +284,7 @@ function UsageAdminPanel({ productId = "" }) {
                   color: THEME_COLORS.brandPrimary,
                 }}
               >
-                Would it be allowed?
+                {copy.wouldBeAllowed}
               </Button>
             </div>
 

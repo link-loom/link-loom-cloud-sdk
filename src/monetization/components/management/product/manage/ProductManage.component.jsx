@@ -7,19 +7,6 @@ import SelectField from "../../shared/SelectField.component";
 import { useMonetizationAdmin, withMonetizationAdmin } from "../../../../admin/MonetizationAdminContext";
 
 
-const PRODUCT_KINDS = [
-  { name: "platform", title: "Platform" },
-  { name: "module", title: "Module" },
-  { name: "service", title: "Service" },
-  { name: "marketplace", title: "Marketplace" },
-  { name: "internal", title: "Internal" },
-];
-
-const METERING_MODES = [
-  { name: "lenient", title: "Lenient — allow when the engine is down" },
-  { name: "strict", title: "Strict — refuse when the engine is down" },
-];
-
 const slugify = (value) =>
   String(value || "")
     .toLowerCase()
@@ -34,6 +21,12 @@ const slugify = (value) =>
  */
 function ProductManage({ entitySelected = null, onUpdatedEntity = () => {}, setIsOpen = () => {} }) {
   const admin = useMonetizationAdmin();
+  const copy = admin.labels.catalog.productManage;
+  const PRODUCT_KINDS = ["platform", "module", "service", "marketplace", "internal"].map((name) => ({
+    name,
+    title: copy.kinds[name],
+  }));
+  const METERING_MODES = ["lenient", "strict"].map((name) => ({ name, title: copy.meteringModes[name] }));
   const THEME_COLORS = admin.theme;
   // Models
   const isEdit = Boolean(entitySelected?.id);
@@ -65,12 +58,12 @@ function ProductManage({ entitySelected = null, onUpdatedEntity = () => {}, setI
     event.preventDefault();
 
     if (!name.trim()) {
-      openSnackbar("Give the product a name.", "error");
+      openSnackbar(copy.giveTheProductAName, "error");
       return;
     }
 
     if (!slug.trim()) {
-      openSnackbar("Give the product a permanent name (slug).", "error");
+      openSnackbar(copy.giveTheProductAPermanent, "error");
       return;
     }
 
@@ -100,7 +93,7 @@ function ProductManage({ entitySelected = null, onUpdatedEntity = () => {}, setI
     setIsLoading(false);
 
     if (!response || !response.success) {
-      openSnackbar(response?.message || "The product could not be saved.", "error");
+      openSnackbar(response?.message || copy.theProductCouldNotBe, "error");
       return;
     }
 
@@ -110,15 +103,15 @@ function ProductManage({ entitySelected = null, onUpdatedEntity = () => {}, setI
 
   // Render
   return (
-    <div style={{ width: "min(680px, 92vw)", margin: "0 auto" }}>
+    <div style={{ width: "min(760px, 94vw)", margin: "0 auto" }}>
       <section className="card mb-0">
         <header
           className="d-flex align-items-center justify-content-between"
           style={{ padding: "12px 60px 10px 24px", borderBottom: `1px solid ${THEME_COLORS.surfaceMuted || "#eef0f2"}` }}
         >
-          <small className="text-muted">
-            Products / <span className="text-dark fw-semibold">{name || (isEdit ? entitySelected.name : "New product")}</span>
-          </small>
+          <h2 className="m-0" style={{ fontSize: 18, fontWeight: 600 }}>
+            {name || (isEdit ? entitySelected.name : copy.newProduct)}
+          </h2>
         </header>
 
         <form onSubmit={onSubmit}>
@@ -126,10 +119,10 @@ function ProductManage({ entitySelected = null, onUpdatedEntity = () => {}, setI
             <TextField
               fullWidth
               autoFocus={!isEdit}
-              label="Name"
+              label={copy.name}
               value={name}
               onChange={(event) => onNameChange(event.target.value)}
-              placeholder="Link Loom Cloud"
+              placeholder={copy.linkLoomCloud}
               InputProps={{ endAdornment: helpAdornment(admin.labels.help.product) }}
             />
           </section>
@@ -140,7 +133,7 @@ function ProductManage({ entitySelected = null, onUpdatedEntity = () => {}, setI
                 <TextField
                   fullWidth
                   size="small"
-                  label="Permanent name"
+                  label={copy.permanentName}
                   value={slug}
                   disabled={isEdit}
                   onChange={(event) => {
@@ -155,7 +148,7 @@ function ProductManage({ entitySelected = null, onUpdatedEntity = () => {}, setI
                 <SelectField
                   fullWidth
                   size="small"
-                  label="Kind"
+                  label={copy.kind}
                   value={kind}
                   onChange={(event) => setKind(event.target.value)}
                 >
@@ -188,8 +181,8 @@ function ProductManage({ entitySelected = null, onUpdatedEntity = () => {}, setI
                   renderInput={(params) => (
                     <TextField
                       {...params}
-                      label="Other spellings already in use"
-                      placeholder="Type and press Enter"
+                      label={copy.otherSpellingsAlreadyInUse}
+                      placeholder={copy.typeAndPressEnter}
                       InputProps={{
                         ...params.InputProps,
                         endAdornment: (
@@ -208,27 +201,27 @@ function ProductManage({ entitySelected = null, onUpdatedEntity = () => {}, setI
 
           <section className="p-4" style={{ minHeight: 150 }}>
             <p className="text-muted mb-3" style={{ fontSize: "0.8rem" }}>
-              How the product presents itself, and what metering does when the engine cannot answer.
+              {copy.howTheProductPresentsItself}
             </p>
             <div className="row g-3 mx-0">
               <div className="col-12 col-xl-6 px-1">
                 <TextField
                   fullWidth
                   size="small"
-                  label="Tagline (English)"
+                  label={copy.taglineEnglish}
                   value={taglineEn}
                   onChange={(event) => setTaglineEn(event.target.value)}
-                  placeholder="App platform"
+                  placeholder={copy.appPlatform}
                 />
               </div>
               <div className="col-12 col-xl-6 px-1">
                 <TextField
                   fullWidth
                   size="small"
-                  label="Tagline (Spanish)"
+                  label={copy.taglineSpanish}
                   value={taglineEs}
                   onChange={(event) => setTaglineEs(event.target.value)}
-                  placeholder="Plataforma de apps"
+                  placeholder={copy.plataformaDeApps}
                 />
               </div>
               <div className="col-6 col-xl-3 px-1">
@@ -236,7 +229,7 @@ function ProductManage({ entitySelected = null, onUpdatedEntity = () => {}, setI
                   fullWidth
                   size="small"
                   type="color"
-                  label="Accent"
+                  label={copy.accent}
                   value={accentColor}
                   onChange={(event) => setAccentColor(event.target.value)}
                 />
@@ -246,7 +239,7 @@ function ProductManage({ entitySelected = null, onUpdatedEntity = () => {}, setI
                   fullWidth
                   size="small"
                   type="number"
-                  label="Order"
+                  label={copy.order}
                   value={displayOrder}
                   onChange={(event) => setDisplayOrder(event.target.value)}
                 />
@@ -255,17 +248,17 @@ function ProductManage({ entitySelected = null, onUpdatedEntity = () => {}, setI
                 <TextField
                   fullWidth
                   size="small"
-                  label="Website"
+                  label={copy.website}
                   value={homeUrl}
                   onChange={(event) => setHomeUrl(event.target.value)}
-                  placeholder="https://linkloom.io/"
+                  placeholder={copy.httpsLinkloomIo}
                 />
               </div>
               <div className="col-12 col-xl-6 px-1">
                 <SelectField
                   fullWidth
                   size="small"
-                  label="If the engine cannot answer"
+                  label={copy.ifTheEngineCannotAnswer}
                   value={meteringMode}
                   onChange={(event) => setMeteringMode(event.target.value)}
                   InputProps={{ endAdornment: helpAdornment(admin.labels.help.meteringMode) }}
@@ -291,8 +284,8 @@ function ProductManage({ entitySelected = null, onUpdatedEntity = () => {}, setI
                   renderInput={(params) => (
                     <TextField
                       {...params}
-                      label="Tags"
-                      placeholder="Type and press Enter"
+                      label={copy.tags}
+                      placeholder={copy.typeAndPressEnter}
                       InputProps={{
                         ...params.InputProps,
                         endAdornment: (
@@ -314,7 +307,7 @@ function ProductManage({ entitySelected = null, onUpdatedEntity = () => {}, setI
             style={{ borderTop: "1px solid #eef0f2" }}
           >
             <Button onClick={() => setIsOpen(false)} sx={{ textTransform: "none", color: THEME_COLORS.textMuted }}>
-              Cancel
+              {copy.cancel}
             </Button>
             <Button
               type="submit"
@@ -329,7 +322,7 @@ function ProductManage({ entitySelected = null, onUpdatedEntity = () => {}, setI
                 "&:hover": { backgroundColor: THEME_COLORS.success },
               }}
             >
-              {isEdit ? "Save changes" : "Register product"}
+              {isEdit ? copy.saveChanges : copy.registerProduct}
             </Button>
           </footer>
         </form>

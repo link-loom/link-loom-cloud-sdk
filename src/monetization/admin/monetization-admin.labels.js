@@ -1,10 +1,13 @@
-import { EN_HELP, EN_INTRO, EN_STUDIO_INTRO } from "./monetization-admin.labels.en";
-import { ES_HELP, ES_INTRO, ES_STUDIO_INTRO } from "./monetization-admin.labels.es";
+import { EN_HELP, EN_INTRO, EN_STUDIO, EN_STUDIO_INTRO, EN_CATALOG } from "./monetization-admin.labels.en";
+import { ES_HELP, ES_INTRO, ES_STUDIO, ES_STUDIO_INTRO, ES_CATALOG } from "./monetization-admin.labels.es";
 
 export const MONETIZATION_ADMIN_LABELS = {
-  en: { help: EN_HELP, intro: EN_INTRO, studioIntro: EN_STUDIO_INTRO },
-  es: { help: ES_HELP, intro: ES_INTRO, studioIntro: ES_STUDIO_INTRO },
+  en: { help: EN_HELP, intro: EN_INTRO, studioIntro: EN_STUDIO_INTRO, studio: EN_STUDIO, catalog: EN_CATALOG },
+  es: { help: ES_HELP, intro: ES_INTRO, studioIntro: ES_STUDIO_INTRO, studio: ES_STUDIO, catalog: ES_CATALOG },
 };
+
+const mergeGroups = (base, overrides = {}) =>
+  Object.fromEntries(Object.entries(base).map(([group, entries]) => [group, { ...entries, ...(overrides?.[group] || {}) }]));
 
 const DEFAULT_LANGUAGE = "en";
 
@@ -19,5 +22,7 @@ export function resolveAdminLabels(locale, overrides = {}) {
     help: { ...base.help, ...(overrides?.help || {}) },
     intro: { ...base.intro, ...(overrides?.intro || {}) },
     studioIntro: { ...base.studioIntro, ...(overrides?.studioIntro || {}) },
+    studio: { ...base.studio, ...(overrides?.studio || {}) },
+    catalog: mergeGroups(base.catalog, overrides?.catalog),
   };
 }

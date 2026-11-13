@@ -18,6 +18,7 @@ const GLOBAL_ORGANIZATION = "global";
  */
 function ProductBillingSettings({ product, onProductUpdated = () => {} }) {
   const admin = useMonetizationAdmin();
+  const copy = admin.labels.catalog.productBilling;
   const THEME_COLORS = admin.theme;
   const CARD_SX = { borderRadius: "12px", boxShadow: "none", border: `1px solid ${THEME_COLORS.borderMuted}` };
 
@@ -68,7 +69,7 @@ function ProductBillingSettings({ product, onProductUpdated = () => {} }) {
 
   const onSave = async () => {
     if (handsOutDefaultPlan && !defaultPlanId) {
-      openSnackbar("Choose the plan people are put on.", "error");
+      openSnackbar(copy.chooseThePlanPeopleAre, "error");
       return;
     }
 
@@ -88,11 +89,11 @@ function ProductBillingSettings({ product, onProductUpdated = () => {} }) {
     setIsSaving(false);
 
     if (!response?.success) {
-      openSnackbar(response?.message || "The billing settings could not be saved.", "error");
+      openSnackbar(response?.message || copy.theBillingSettingsCouldNot, "error");
       return;
     }
 
-    openSnackbar("Billing settings saved.", "success");
+    openSnackbar(copy.billingSettingsSaved, "success");
     onProductUpdated();
   };
 
@@ -100,7 +101,7 @@ function ProductBillingSettings({ product, onProductUpdated = () => {} }) {
     setIssuer(profile);
 
     if (!profile?.id || profile.id === product.issuer_profile_id) {
-      openSnackbar("Issuer saved.", "success");
+      openSnackbar(copy.issuerSaved, "success");
       return;
     }
 
@@ -110,11 +111,11 @@ function ProductBillingSettings({ product, onProductUpdated = () => {} }) {
     });
 
     if (!response?.success) {
-      openSnackbar(response?.message || "The issuer was saved but could not be linked to this product.", "error");
+      openSnackbar(response?.message || copy.theIssuerWasSavedBut, "error");
       return;
     }
 
-    openSnackbar("Issuer saved and linked to this product.", "success");
+    openSnackbar(copy.issuerSavedAndLinkedTo, "success");
     onProductUpdated();
   };
 
@@ -138,14 +139,14 @@ function ProductBillingSettings({ product, onProductUpdated = () => {} }) {
         <article className="col-xl-7">
           <Card sx={CARD_SX}>
             <CardContent>
-              <h5 className="fw-bold mb-1">Customers without a plan</h5>
-              <p className="text-muted small mb-3">What happens the first time someone uses this product with no subscription.</p>
+              <h5 className="fw-bold mb-1">{copy.customersWithoutAPlan}</h5>
+              <p className="text-muted small mb-3">{copy.whatHappensTheFirstTime}</p>
               <div className="row g-3 mx-0">
                 <div className="col-12 px-1">
                   <SelectField
                     fullWidth
                     size="small"
-                    label="Usage without a plan"
+                    label={copy.usageWithoutAPlan}
                     value={defaultPolicy}
                     onChange={(event) => setDefaultPolicy(event.target.value)}
                     InputProps={{ endAdornment: helpAdornment(admin.labels.help.defaultPolicy) }}
@@ -163,10 +164,10 @@ function ProductBillingSettings({ product, onProductUpdated = () => {} }) {
                       <SelectField
                         fullWidth
                         size="small"
-                        label="Default plan"
+                        label={copy.defaultPlan}
                         value={defaultPlanId}
                         onChange={(event) => setDefaultPlanId(event.target.value)}
-                        helperText={sellablePlans.length ? "" : "No plan of this product has a version on sale yet."}
+                        helperText={sellablePlans.length ? "" : copy.noPlanOfThisProduct}
                         InputProps={{ endAdornment: helpAdornment(admin.labels.help.defaultPlan) }}
                       >
                         {sellablePlans.map((plan) => (
@@ -180,7 +181,7 @@ function ProductBillingSettings({ product, onProductUpdated = () => {} }) {
                       <TextField
                         fullWidth
                         size="small"
-                        label="Operated by organization"
+                        label={copy.operatedByOrganization}
                         value={organizationId}
                         onChange={(event) => setOrganizationId(event.target.value)}
                         inputProps={{ style: { fontFamily: "monospace", fontSize: 13 } }}
@@ -191,9 +192,9 @@ function ProductBillingSettings({ product, onProductUpdated = () => {} }) {
                 )}
               </div>
 
-              <h5 className="fw-bold mt-4 mb-1">Collection policy</h5>
+              <h5 className="fw-bold mt-4 mb-1">{copy.collectionPolicy}</h5>
               <p className="text-muted small mb-3">
-                The terms every plan of this product sells with. Empty fields use the value shown.
+                {copy.theTermsEveryPlanOf}
               </p>
               <CollectionPolicyFields
                 value={collectionPolicy}
@@ -217,7 +218,7 @@ function ProductBillingSettings({ product, onProductUpdated = () => {} }) {
                     "&:hover": { backgroundColor: THEME_COLORS.success },
                   }}
                 >
-                  Save billing settings
+                  {copy.saveBillingSettings}
                 </Button>
               </div>
             </CardContent>
@@ -229,8 +230,8 @@ function ProductBillingSettings({ product, onProductUpdated = () => {} }) {
             <CardContent>
               <div className="d-flex align-items-start justify-content-between gap-2 mb-2">
                 <div>
-                  <h5 className="fw-bold mb-1">Issuer</h5>
-                  <p className="text-muted small m-0">Who sells, as printed on every invoice of this product.</p>
+                  <h5 className="fw-bold mb-1">{copy.issuer}</h5>
+                  <p className="text-muted small m-0">{copy.whoSellsAsPrintedOn}</p>
                 </div>
                 <Button
                   size="small"
@@ -238,7 +239,7 @@ function ProductBillingSettings({ product, onProductUpdated = () => {} }) {
                   startIcon={<EditIcon sx={{ fontSize: 16 }} />}
                   sx={{ textTransform: "none", fontWeight: 600, color: THEME_COLORS.brandPrimary, flexShrink: 0 }}
                 >
-                  {issuer ? "Edit issuer" : "Set up issuer"}
+                  {issuer ? copy.editIssuer : copy.setUpIssuer}
                 </Button>
               </div>
 
@@ -263,7 +264,7 @@ function ProductBillingSettings({ product, onProductUpdated = () => {} }) {
                 </section>
               ) : (
                 <div className="alert alert-secondary border-0 small m-0">
-                  No issuer yet. Invoices print the product name as the seller until one is set up.
+                  {copy.noIssuerYetInvoicesPrint}
                 </div>
               )}
             </CardContent>
