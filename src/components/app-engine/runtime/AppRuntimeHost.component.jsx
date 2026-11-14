@@ -16,6 +16,7 @@ import AppNotEntitledComponent from "./not-entitled/AppNotEntitled.component";
 import { APP_ENGINE_ERROR_CODES } from "../../../features/app-engine/app-store/app-store.enums";
 import RuntimeHttpClient from "../../../features/app-engine/runtime/shared/runtime-http.client";
 import { createLoomClient } from "../../../features/app-engine/runtime/shared/loom-identity.client";
+import { buildBusinessUnitHeaders } from "../../../features/app-engine/runtime/shared/business-unit.header";
 import { createAppBackend } from "../../../features/app-engine/runtime/backend/app-backend.client";
 import { createUuid } from "../../../features/app-engine/runtime/shared/runtime-ids";
 import {
@@ -243,8 +244,8 @@ const prepareRuntimeCode = (rawCode) => {
 // ── End runtime dependency shim infrastructure ─────────────────────
 
 // What the embedding platform tells its apps about itself (e.g. { platform: 'mi-retail', name: 'Mi Retail',
-// capabilities: ['work-items'], locale: 'es', timeZone: 'America/Bogota' }), exposed read-only as
-// `sdk.context.host` (always the latest value; `sdk.context.onHostChange` reports locale/timeZone changes). JSON-safe values only: a copy
+// capabilities: ['work-items'], locale: 'es', timeZone: 'America/Bogota', businessUnit: { id, name, brand } }), exposed read-only as
+// `sdk.context.host` (always the latest value; `sdk.context.onHostChange` reports locale/timeZone/businessUnit changes; the unit id also travels as x-stoneos-business-unit). JSON-safe values only: a copy
 // is frozen so an app cannot change what other apps of the same host read.
 const freezeHostContext = (hostContext) => {
   if (!hostContext || typeof hostContext !== "object" || Array.isArray(hostContext)) {
@@ -329,12 +330,18 @@ const AppRuntimeHost = ({
 
   const hostLocale = hostContext?.locale;
   const hostTimeZone = hostContext?.timeZone;
-  const hostSignatureRef = useRef({ locale: hostLocale, timeZone: hostTimeZone });
+  const hostBusinessUnitId = hostContext?.businessUnit?.id ?? null;
+  const hostSignatureRef = useRef({ locale: hostLocale, timeZone: hostTimeZone, businessUnitId: hostBusinessUnitId });
 
   useEffect(() => {
     const previous = hostSignatureRef.current;
-    if (previous.locale === hostLocale && previous.timeZone === hostTimeZone) return;
-    hostSignatureRef.current = { locale: hostLocale, timeZone: hostTimeZone };
+    if (
+      previous.locale === hostLocale &&
+      previous.timeZone === hostTimeZone &&
+      previous.businessUnitId === hostBusinessUnitId
+    )
+      return;
+    hostSignatureRef.current = { locale: hostLocale, timeZone: hostTimeZone, businessUnitId: hostBusinessUnitId };
     const host = readHostContext();
     for (const listener of Array.from(hostListenersRef.current)) {
       try {
@@ -343,7 +350,7 @@ const AppRuntimeHost = ({
         // A failing app listener must not break the host or other listeners.
       }
     }
-  }, [hostLocale, hostTimeZone]);
+  }, [hostLocale, hostTimeZone, hostBusinessUnitId]);
 
   const resolveLoomBaseUrl = () =>
     loomCloudBaseUrl || appSessionService?.serviceEndpoints?.baseUrl || "";
@@ -378,7 +385,10 @@ const AppRuntimeHost = ({
     setStatus("identity");
     const httpClient = new RuntimeHttpClient({
       baseUrl: loomBaseUrl,
-      getHeaders: () => buildIdentityHeaders(identitySession),
+      getHeaders: () => ({
+        ...buildIdentityHeaders(identitySession),
+        ...buildBusinessUnitHeaders(hostContextRef.current?.businessUnit),
+      }),
     });
 
     try {
@@ -559,8 +569,10 @@ const AppRuntimeHost = ({
       const activeSessionRef = {
         current: isOfflineSessionId(sessionData.id) ? null : sessionData.id,
       };
-      const identityHeaders = () =>
-        buildIdentityHeaders(identitySession, activeSessionRef.current);
+      const identityHeaders = () => ({
+        ...buildIdentityHeaders(identitySession, activeSessionRef.current),
+        ...buildBusinessUnitHeaders(hostContextRef.current?.businessUnit),
+      });
       const canSync = () =>
         globalThis.navigator?.onLine !== false &&
         Boolean(identitySession) &&
@@ -696,7 +708,7 @@ const AppRuntimeHost = ({
           get host() {
             return readHostContext();
           },
-          // Fires with the latest `host` when the host's locale or timeZone changes; returns the unsubscribe.
+          // Fires with the latest `host` when the host's locale, timeZone or active businessUnit changes; returns the unsubscribe.
           onHostChange: (callback) => {
             if (typeof callback !== "function") return () => {};
             hostListenersRef.current.add(callback);
