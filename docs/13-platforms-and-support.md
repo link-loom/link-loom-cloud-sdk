@@ -117,12 +117,14 @@ It gives two routes under `platforms`:
 
 `PlatformHub` prints exactly what the host hubs print: `section.container-fluid.my-4.px-4 > section.row >
 header.col-12 (h4 + p.text-muted)` and a `QuickLinkCard` grid (`@link-loom/react-sdk`), in this order: the
-`sections`, a **Help center** card to `supportPath` (left out without one), and a **Go to {name}** card to
+platform card (when shown, see below), the `sections`, a **Help center** card to `supportPath` (left out without one), and a **Go to {name}** card to
 the platform's `portalUrl`. The title is the capability and the paragraph its description.
 
-A platform with no `sections` shows a card that goes nowhere ("Coming soon: {capability} will open its
-StoneOS app here"), with the platform logo, in place of the sections. Props: `{ platform, locale = 'en',
-sections = [], supportPath, iconBasePath = '/assets/images/bsh-apps', labels }`. A host that routes the hub
+The platform card goes nowhere ("Coming soon: {capability} will open its StoneOS app here") and carries the
+platform logo. By default it shows only when there are no `sections`; `showPlatformCard` decides it
+explicitly (`true` keeps it next to the host's sections, as VCA does for Veripass). Props: `{ platform,
+locale = 'en', sections = [], supportPath, iconBasePath = '/assets/images/bsh-apps', labels,
+showPlatformCard }`. A host that routes the hub
 itself renders `<PlatformHub platform={…} supportPath={…} />` and nothing else.
 
 Hub copy lives in `PLATFORM_HUB_LABELS`; the entries that name a platform are functions

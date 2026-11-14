@@ -32,6 +32,8 @@ function ComingSoonCard({ title, description, logoSrc }) {
  * organization as the title, a card per section the host has built for it (`sections`, each
  * `{ to, title, description, Icon }`), the platform's help center and a card to its own portal. A
  * platform with no sections yet says its StoneOS app will open here instead of leaving the page bare.
+ * `showPlatformCard` keeps that platform card next to the host's sections (by default it shows only
+ * when there are none).
  *
  * `platform` is an entry of `STONEOS_PLATFORMS`; `supportPath` is where the host mounted the support
  * center; `iconBasePath` is where the host serves the platform logos.
@@ -43,6 +45,7 @@ function PlatformHub({
   supportPath,
   iconBasePath = PLATFORM_ICON_BASE_PATH,
   labels,
+  showPlatformCard,
 }) {
   if (!platform) {
     return null;
@@ -51,6 +54,7 @@ function PlatformHub({
   const copy = mergeDefaults(PLATFORM_HUB_LABELS[locale] || PLATFORM_HUB_LABELS.en, labels);
   const { capability, name, description } = platformLabels(platform, locale);
   const hasSections = sections.length > 0;
+  const isPlatformCardShown = showPlatformCard ?? !hasSections;
 
   return (
     <section className="container-fluid my-4 px-4">
@@ -59,6 +63,14 @@ function PlatformHub({
           <h4 className="mb-2 mt-1">{capability}</h4>
           <p className="text-muted mb-3">{description}</p>
         </header>
+
+        {isPlatformCardShown && (
+          <ComingSoonCard
+            title={copy.comingSoon.title}
+            description={copy.comingSoon.description(capability)}
+            logoSrc={platformIconSrc(platform, iconBasePath)}
+          />
+        )}
 
         {sections.map((section) => (
           <QuickLinkCard
@@ -72,14 +84,6 @@ function PlatformHub({
             className={CARD_CLASS}
           />
         ))}
-
-        {!hasSections && (
-          <ComingSoonCard
-            title={copy.comingSoon.title}
-            description={copy.comingSoon.description(capability)}
-            logoSrc={platformIconSrc(platform, iconBasePath)}
-          />
-        )}
 
         {supportPath && (
           <QuickLinkCard
