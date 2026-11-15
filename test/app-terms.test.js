@@ -127,3 +127,17 @@ describe("AppEngineAppTermService", () => {
     for (const method of ["effective", "override", "restore", "undo", "usage"]) assert.equal(typeof service[method], "function");
   });
 });
+
+describe("term case modifiers", () => {
+  it("lowers or capitalizes the first letter, with fallbacks too", () => {
+    const owner = { holder: { forms: { one: "Parcero", other: "Parceros" }, gender: "m" } };
+    assert.equal(resolveTermTokens("el {{term:holder|lower}}", owner), "el parcero");
+    assert.equal(resolveTermTokens("{{term:holder|plural|lower}}", owner), "parceros");
+    assert.equal(resolveTermTokens("{{term:holder|capitalize}}", terms), "Parcero");
+    assert.equal(resolveTermTokens("{{term:holder|article|lower}}", owner, { lang: "es" }), "el parcero");
+    assert.equal(
+      resolveTermTokens("{{term:order|lower}}", null, { fallbacks: { order: { one: "Order", other: "Orders" } } }),
+      "order",
+    );
+  });
+});

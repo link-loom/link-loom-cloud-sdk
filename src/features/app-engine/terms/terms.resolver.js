@@ -1,12 +1,13 @@
 // Editable vocabulary on the client. The host hands apps the effective map
 // `{ [key]: { forms: { one, other }, gender?: 'm'|'f', locked?, package_forms? } }` and a `revision`.
 // Copy carries tokens: `{{term:holder}}` (singular), `{{term:holder|plural}}`, `{{term:holder|article}}`
-// (the article of the term, from its gender) and `{{term:holder|locked}}` (never renamed: the package value).
+// (the article of the term, from its gender), `{{term:holder|locked}}` (never renamed: the package value),
+// `{{term:holder|lower}}` (first letter in lower case, for mid-sentence use) and `{{term:holder|capitalize}}`.
 // An app on an old SDK has no `sdk.terms`; a missing key never throws: the app text (or the key) is used.
 
 const TERM_TOKEN = /\{\{\s*term:([A-Za-z0-9_.-]+)((?:\s*\|\s*[a-z]+)*)\s*\}\}/g;
 
-const TERM_MODIFIERS = Object.freeze({ PLURAL: "plural", ARTICLE: "article", LOCKED: "locked" });
+const TERM_MODIFIERS = Object.freeze({ PLURAL: "plural", ARTICLE: "article", LOCKED: "locked", LOWER: "lower", CAPITALIZE: "capitalize" });
 
 const ARTICLES = Object.freeze({
   es: { m: { one: "el", other: "los" }, f: { one: "la", other: "las" } },
@@ -29,6 +30,13 @@ const pickForm = (forms, isPlural) => {
   return typeof alternative === "string" ? alternative : "";
 };
 
+const applyCase = (word, { lower, capitalize }) => {
+  if (!word) return word;
+  if (lower) return word.charAt(0).toLowerCase() + word.slice(1);
+  if (capitalize) return word.charAt(0).toUpperCase() + word.slice(1);
+  return word;
+};
+
 const resolveArticle = ({ entry, lang, isPlural }) => {
   const table = ARTICLES[String(lang || "").split("-")[0]];
   const byGender = table?.[entry?.gender];
@@ -40,7 +48,7 @@ const resolveArticle = ({ entry, lang, isPlural }) => {
  * Resolves one term. `count` other than 1 selects the plural form; `article` prefixes the article of the
  * gender. A locked term (flag on the entry or `locked`) uses the package value, never the owner's rename.
  */
-const resolveTerm = (terms, key, { count, plural, article, locked, lang, fallback } = {}) => {
+const resolveTerm = (terms, key, { count, plural, article, locked, lower, capitalize, lang, fallback } = {}) => {
   const entry = terms && typeof terms === "object" ? terms[key] : null;
   const isPlural = plural === true || (typeof count === "number" && count !== 1);
   const forms = entry && (locked || entry.locked) ? entry.package_forms || entry.forms : entry?.forms;
@@ -48,13 +56,14 @@ const resolveTerm = (terms, key, { count, plural, article, locked, lang, fallbac
 
   if (!word) {
     const fallbackForms = fallback && typeof fallback === "object" ? fallback : null;
-    if (fallbackForms) return pickForm(fallbackForms, isPlural) || key;
-    return typeof fallback === "string" && fallback ? fallback : key;
+    const fallbackWord = fallbackForms ? pickForm(fallbackForms, isPlural) : typeof fallback === "string" ? fallback : "";
+    return applyCase(fallbackWord || key, { lower, capitalize });
   }
 
-  if (!article) return word;
+  const cased = applyCase(word, { lower, capitalize });
+  if (!article) return cased;
   const articleText = resolveArticle({ entry, lang, isPlural });
-  return articleText ? `${articleText} ${word}` : word;
+  return articleText ? `${articleText} ${cased}` : cased;
 };
 
 /**
@@ -71,6 +80,8 @@ const resolveTermTokens = (text, terms, { count, lang, fallbacks } = {}) => {
       plural: modifiers.has(TERM_MODIFIERS.PLURAL),
       article: modifiers.has(TERM_MODIFIERS.ARTICLE),
       locked: modifiers.has(TERM_MODIFIERS.LOCKED),
+      lower: modifiers.has(TERM_MODIFIERS.LOWER),
+      capitalize: modifiers.has(TERM_MODIFIERS.CAPITALIZE),
       fallback: fallbacks?.[key],
     });
   });
