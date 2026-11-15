@@ -52,12 +52,13 @@ const isEntitledAnswer = (response) => {
 
 /**
  * Builds `sdk.apps`. Never throws: every refusal resolves with a reason.
+ * - fromLaunchMode: launch mode of the origin; with mode 'auto' the host escalates when it is not fullscreen.
  * - manifest: manifest of the origin app (`opens_apps` is the explicit allowlist).
  * - entitlementService: app-entitlement service (`getByParameters({ queryselector: 'app-slug', search })`).
  * - onOpenApp / listApps: host callbacks; without them the namespace refuses with `not_allowed`.
  * - emitEvent(name, payload): audit sink (the host sends it as a signal).
  */
-export const buildAppsNamespace = ({ fromAppSlug, manifest, entitlementService, onOpenApp, listApps, emitEvent } = {}) => {
+export const buildAppsNamespace = ({ fromAppSlug, fromLaunchMode, manifest, entitlementService, onOpenApp, listApps, emitEvent } = {}) => {
   const hasHost = typeof onOpenApp === "function" && typeof listApps === "function";
 
   const safeList = async () => {
@@ -107,7 +108,7 @@ export const buildAppsNamespace = ({ fromAppSlug, manifest, entitlementService, 
       const refusal = await resolveRefusal(slug);
       if (refusal) return refuse(refusal);
 
-      await onOpenApp({ slug, route, input, mode, fromAppSlug });
+      await onOpenApp({ slug, route, input, mode, fromAppSlug, fromLaunchMode });
       await audit({ from_app: fromAppSlug, to_app: slug, route });
       return { opened: true };
     } catch {

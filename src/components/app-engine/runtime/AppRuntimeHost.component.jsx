@@ -703,6 +703,7 @@ const AppRuntimeHost = ({
         input: inputData,
         apps: buildAppsNamespace({
           fromAppSlug: sessionData.app_slug || appSlug,
+          fromLaunchMode: sessionData.launch_mode || launchMode,
           manifest: fullPayload.app_version?.manifest || fullPayload.app_definition?.manifest,
           entitlementService: appEntitlementService,
           onOpenApp,

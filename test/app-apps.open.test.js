@@ -8,6 +8,7 @@ const build = (overrides = {}) => {
   const events = [];
   const apps = buildAppsNamespace({
     fromAppSlug: "origin",
+    fromLaunchMode: "fullscreen",
     manifest: { opens_apps: ["stoneos-reservas"] },
     entitlementService: { getByParameters: async () => ({ result: [{ enabled: true }] }) },
     onOpenApp: async (call) => opened.push(call),
@@ -61,7 +62,7 @@ test("successful open passes mode and fromAppSlug to the host", async () => {
   const { apps, opened } = build();
   const result = await apps.open({ slug: "stoneos-reservas", route: "/booking/1", input: { id: "1" }, mode: "modal" });
   assert.deepEqual(result, { opened: true });
-  assert.deepEqual(opened, [{ slug: "stoneos-reservas", route: "/booking/1", input: { id: "1" }, mode: "modal", fromAppSlug: "origin" }]);
+  assert.deepEqual(opened, [{ slug: "stoneos-reservas", route: "/booking/1", input: { id: "1" }, mode: "modal", fromAppSlug: "origin", fromLaunchMode: "fullscreen" }]);
 });
 
 test("audit event excludes the input", async () => {

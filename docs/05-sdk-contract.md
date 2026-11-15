@@ -196,6 +196,24 @@ sdk.navigate('/execution/abc123');
 
 Triggers the host's `onNavigate` callback. The host decides how to handle navigation (route change, URL update, etc.).
 
+## `sdk.apps`
+
+Open another app from this one. Never throws: every refusal resolves with a reason.
+
+```javascript
+await sdk.apps.open({ slug: 'stoneos-reservas', route: '/reservations/r1', input: { id: 'r1' }, mode: 'auto' });
+// -> { opened: true } | { opened: false, reason: 'not_entitled' | 'not_found' | 'not_allowed' | 'invalid_route' }
+await sdk.apps.canOpen('stoneos-reservas'); // boolean
+await sdk.apps.list(); // [{ slug, name, icon, entitled }] limited to the manifest allowlist
+```
+
+- The origin manifest must list the target in `opens_apps`; the organization must be entitled to it.
+- `route` starts with `/` and has no `//` or scheme. `input` is a JSON-safe object validated by the target app.
+- `mode` is `auto`, `fullscreen` or `modal`. The SDK only forwards it; the host decides (with `auto`, an origin that is not fullscreen is escalated through the same path as `onRequestEscalation`).
+- Host props: `onOpenApp({ slug, route, input, mode, fromAppSlug, fromLaunchMode })` and `listApps()`. Without them `open` resolves `not_allowed`.
+- Each opening emits `platform.industry.app.opened` `{ from_app, to_app, route }` (never the input).
+- `sdk.navigate(path)` stays for routes inside the same app.
+
 ## `sdk.saveDraft(payload)`
 
 Persist intermediate state without completing the session.
