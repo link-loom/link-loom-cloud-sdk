@@ -196,6 +196,24 @@ sdk.navigate('/execution/abc123');
 
 Triggers the host's `onNavigate` callback. The host decides how to handle navigation (route change, URL update, etc.).
 
+## `sdk.terms`
+
+Editable vocabulary (package default, complement, business unit, owner rename; the owner wins). The host delivers
+`hostContext.terms` (`{ [key]: { forms: { one, other }, gender?, locked?, package_forms? } }`) and `hostContext.revision`;
+both are frozen with the rest of `sdk.context.host`, and a new `revision` fires `sdk.context.onHostChange`.
+
+```javascript
+sdk.terms.t('holder', { count: 2 });                         // "parceros"
+sdk.terms.tx('Nuevo {{term:holder}} / {{term:holder|plural}}'); // tokens: |plural, |article, |locked
+sdk.terms.onChange((host) => rerender());                    // returns the unsubscribe
+```
+
+- `count` other than 1 selects `other`; `article` adds el/la/los/las from `gender` (templates only, no long agreement).
+- Locked terms (`locked` flag or `|locked`) resolve to `package_forms`, never to the owner's rename.
+- A missing key (or no provider) falls back to `fallback`/`fallbacks`, then the key; it never throws.
+- An app loaded by an older SDK has no `sdk.terms`: use `createTx(sdk.terms)` (falls back to the app text).
+- React: `TermsProvider`, `useTerm(key, { count, article })`, `useTerms()`; service `AppEngineAppTermService`.
+
 ## `sdk.apps`
 
 Open another app from this one. Never throws: every refusal resolves with a reason.

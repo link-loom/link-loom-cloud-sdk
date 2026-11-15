@@ -46,7 +46,8 @@ const readOpensApps = (manifest) => (Array.isArray(manifest?.opens_apps) ? manif
 
 const isEntitledAnswer = (response) => {
   const result = response?.result;
-  const entries = Array.isArray(result) ? result : result ? [result] : [];
+  const paged = Array.isArray(result?.items);
+  const entries = paged ? result.items : Array.isArray(result) ? result : result ? [result] : [];
   return entries.some((entry) => entry?.enabled !== false);
 };
 
@@ -84,9 +85,11 @@ export const buildAppsNamespace = ({ fromAppSlug, fromLaunchMode, manifest, enti
     if (typeof slug !== "string" || !slug) return APP_OPEN_REASONS.notFound;
     if (!readOpensApps(manifest).includes(slug)) return APP_OPEN_REASONS.notAllowed;
 
+    // A host may list only the apps its organization can open, so entitlement is checked before "not found".
+    if (!(await isEntitled(slug))) return APP_OPEN_REASONS.notEntitled;
+
     const apps = await safeList();
     if (!apps.some((app) => app?.slug === slug)) return APP_OPEN_REASONS.notFound;
-    if (!(await isEntitled(slug))) return APP_OPEN_REASONS.notEntitled;
 
     return null;
   };

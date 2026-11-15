@@ -37,8 +37,22 @@ runs, `sdk.context.onHostChange(callback)` fires with the new host object; it re
 const unsubscribe = sdk.context.onHostChange?.((host) => setLocale(resolveLanguage(settings.language, sdk)));
 ```
 
+The host may also pass `terms` (the effective vocabulary map) and `revision`; a new `revision` fires
+`onHostChange` too. Apps read them through `sdk.terms` (below).
+
 Functions and non-serializable values are dropped. Hosts running an older SDK ignore the prop, so apps must
 treat a missing `sdk.context.host` as "no host capabilities".
+
+### `sdk.terms` (editable vocabulary)
+
+`sdk.terms.t(key, { count, article, fallback })` returns the word the owner chose for a concept (`holder`, `stay`),
+`sdk.terms.tx(text, { count, fallbacks })` resolves the tokens `{{term:key}}` and `{{term:key|plural}}` inside a copy
+(`|article` adds the el/la article from the term's gender; `|locked`, or a term marked `locked`, keeps the package
+value, e.g. legal texts), `sdk.terms.revision` is the current version and `sdk.terms.onChange(cb)` fires when the
+revision changes; it returns the unsubscribe. A missing key never throws: `fallback`/`fallbacks`, else the key.
+Apps wrap it once: `const tx = createTx(sdk.terms)`. Hosts and apps on an older SDK have no `sdk.terms`: guard with
+`sdk.terms?.` or use `createTx`, which falls back to the app text. React hosts use `TermsProvider`, `useTerm(key, { count, article })`
+and `useTerms()`; the service is `AppEngineAppTermService` (`effective`, `override`, `restore`, `undo`, `usage`).
 
 ### Runtime dependencies
 

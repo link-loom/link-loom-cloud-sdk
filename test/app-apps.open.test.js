@@ -46,6 +46,21 @@ test("not_entitled when the organization does not have the app", async () => {
   assert.deepEqual(await apps.open({ slug: "stoneos-reservas" }), { opened: false, reason: "not_entitled" });
 });
 
+test("not_entitled wins over not_found when the host lists only the apps the organization can open", async () => {
+  const { apps } = build({
+    manifest: { opens_apps: ["stoneos-pos"] },
+    entitlementService: { getByParameters: async () => ({ result: [] }) },
+  });
+  assert.deepEqual(await apps.open({ slug: "stoneos-pos" }), { opened: false, reason: "not_entitled" });
+});
+
+test("not_entitled when the entitlement answer is a page with no items", async () => {
+  const { apps } = build({
+    entitlementService: { getByParameters: async () => ({ result: { items: [], totalItems: 0, totalPages: 0, currentPage: 1, pageSize: 25 } }) },
+  });
+  assert.deepEqual(await apps.open({ slug: "stoneos-reservas" }), { opened: false, reason: "not_entitled" });
+});
+
 test("not_allowed without opens_apps or when the slug is not listed", async () => {
   assert.deepEqual(await build({ manifest: {} }).apps.open({ slug: "stoneos-reservas" }), { opened: false, reason: "not_allowed" });
   assert.deepEqual(await build().apps.open({ slug: "other" }), { opened: false, reason: "not_allowed" });

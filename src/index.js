@@ -104,6 +104,8 @@ export {
 } from './components/app-engine/notifications/app-notification-signals';
 export { default as VeripassLogo } from './components/app-engine/runtime/identity/VeripassLogo.component';
 export { buildAppsNamespace, APP_OPEN_REASONS } from './features/app-engine/runtime/apps/app-apps';
+export { TermsProvider, useTerm, useTerms } from './features/app-engine/terms/Terms.context';
+export { resolveTerm, resolveTermTokens, listTermKeys, buildTermsNamespace, createTx, TERM_MODIFIERS } from './features/app-engine/terms/terms.resolver';
 export { clearAppDataCache, VERIPASS_LOGOUT_EVENT } from './features/app-engine/runtime/data/data-cache';
 export { default as AppDataClient } from './features/app-engine/runtime/data/data-client';
 export { applyPatchOperations, validatePatchOperations, PATCH_OPERATIONS } from './features/app-engine/runtime/data/data-patch';
@@ -157,6 +159,7 @@ export { default as AppEngineAppFileService } from './services/app-engine/app-fi
 export { default as AppEngineAppBuildService } from './services/app-engine/app-build/app-build.service';
 export { default as AppEngineAppSessionService } from './services/app-engine/app-session/app-session.service';
 export { default as AppEngineAppPreferenceService } from './services/app-engine/app-preference/app-preference.service';
+export { default as AppEngineAppTermService } from './services/app-engine/app-term/app-term.service';
 export { default as AppEngineAppScaffoldService } from './services/app-engine/app-scaffold/app-scaffold.service';
 export { default as AppEngineStoreService } from './services/app-engine/app-store/app-store.service';
 export { default as AppEngineAppSuiteService } from './services/app-engine/app-suite/app-suite.service';

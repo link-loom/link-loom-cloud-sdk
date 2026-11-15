@@ -7,6 +7,7 @@ import AppEngineAppFileService from '../../../services/app-engine/app-file/app-f
 import AppEngineAppBuildService from '../../../services/app-engine/app-build/app-build.service';
 import AppEngineAppSessionService from '../../../services/app-engine/app-session/app-session.service';
 import AppEngineAppPreferenceService from '../../../services/app-engine/app-preference/app-preference.service';
+import AppEngineAppTermService from '../../../services/app-engine/app-term/app-term.service';
 import AppEngineAppScaffoldService from '../../../services/app-engine/app-scaffold/app-scaffold.service';
 import AppEngineStoreService from '../../../services/app-engine/app-store/app-store.service';
 import AppEngineAppSuiteService from '../../../services/app-engine/app-suite/app-suite.service';
@@ -38,6 +39,7 @@ const AppEngineSDKProvider = ({ baseUrl, children }) => {
       appBuildService: new AppEngineAppBuildService(config),
       appSessionService: new AppEngineAppSessionService(config),
       appPreferenceService: new AppEngineAppPreferenceService(config),
+      appTermService: new AppEngineAppTermService(config),
       appScaffoldService: new AppEngineAppScaffoldService(config),
       appStoreService: new AppEngineStoreService(identityConfig),
       appSuiteService: new AppEngineAppSuiteService(identityConfig),

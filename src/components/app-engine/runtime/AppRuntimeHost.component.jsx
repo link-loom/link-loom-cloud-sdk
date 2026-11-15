@@ -18,7 +18,9 @@ import RuntimeHttpClient from "../../../features/app-engine/runtime/shared/runti
 import { createLoomClient } from "../../../features/app-engine/runtime/shared/loom-identity.client";
 import { buildBusinessUnitHeaders } from "../../../features/app-engine/runtime/shared/business-unit.header";
 import { createAppBackend } from "../../../features/app-engine/runtime/backend/app-backend.client";
+import { buildTermsNamespace } from "@/features/app-engine/terms/terms.resolver";
 import { buildAppsNamespace } from "../../../features/app-engine/runtime/apps/app-apps";
+import { buildTermsNamespace } from "../../../features/app-engine/terms/terms.resolver";
 import { createUuid } from "../../../features/app-engine/runtime/shared/runtime-ids";
 import {
   buildIdentityHeaders,
@@ -246,7 +248,7 @@ const prepareRuntimeCode = (rawCode) => {
 
 // What the embedding platform tells its apps about itself (e.g. { platform: 'mi-retail', name: 'Mi Retail',
 // capabilities: ['work-items'], locale: 'es', timeZone: 'America/Bogota', businessUnit: { id, name, brand } }), exposed read-only as
-// `sdk.context.host` (always the latest value; `sdk.context.onHostChange` reports locale/timeZone/businessUnit changes; the unit id also travels as x-stoneos-business-unit). JSON-safe values only: a copy
+// `sdk.context.host` (always the latest value; `sdk.context.onHostChange` reports locale/timeZone/businessUnit/revision changes (`terms` is the effective vocabulary map, `revision` its version; see `sdk.terms`); the unit id also travels as x-stoneos-business-unit). JSON-safe values only: a copy
 // is frozen so an app cannot change what other apps of the same host read.
 const freezeHostContext = (hostContext) => {
   if (!hostContext || typeof hostContext !== "object" || Array.isArray(hostContext)) {
@@ -335,26 +337,29 @@ const AppRuntimeHost = ({
   const hostLocale = hostContext?.locale;
   const hostTimeZone = hostContext?.timeZone;
   const hostBusinessUnitId = hostContext?.businessUnit?.id ?? null;
-  const hostSignatureRef = useRef({ locale: hostLocale, timeZone: hostTimeZone, businessUnitId: hostBusinessUnitId });
+  const hostRevision = hostContext?.revision ?? null;
+  const hostSignatureRef = useRef({ locale: hostLocale, timeZone: hostTimeZone, businessUnitId: hostBusinessUnitId, revision: hostRevision });
+  const termListenersRef = useRef(new Set());
 
   useEffect(() => {
     const previous = hostSignatureRef.current;
     if (
       previous.locale === hostLocale &&
       previous.timeZone === hostTimeZone &&
-      previous.businessUnitId === hostBusinessUnitId
+      previous.businessUnitId === hostBusinessUnitId &&
+      previous.revision === hostRevision
     )
       return;
-    hostSignatureRef.current = { locale: hostLocale, timeZone: hostTimeZone, businessUnitId: hostBusinessUnitId };
+    hostSignatureRef.current = { locale: hostLocale, timeZone: hostTimeZone, businessUnitId: hostBusinessUnitId, revision: hostRevision };
     const host = readHostContext();
-    for (const listener of Array.from(hostListenersRef.current)) {
+    for (const listener of Array.from([...hostListenersRef.current, ...(previous.revision === hostRevision ? [] : termListenersRef.current)])) {
       try {
         listener(host);
       } catch {
         // A failing app listener must not break the host or other listeners.
       }
     }
-  }, [hostLocale, hostTimeZone, hostBusinessUnitId]);
+  }, [hostLocale, hostTimeZone, hostBusinessUnitId, hostRevision]);
 
   const resolveLoomBaseUrl = () =>
     loomCloudBaseUrl || appSessionService?.serviceEndpoints?.baseUrl || "";
@@ -710,6 +715,16 @@ const AppRuntimeHost = ({
           listApps,
           emitEvent: (name, payload) => sdk.loom.post("/communication/signal/send", { channel: "platform.industry", name, payload }),
         }),
+        terms: buildTermsNamespace({
+          read: () => {
+            const host = readHostContext();
+            return { terms: host?.terms || {}, revision: host?.revision ?? 0, lang: host?.locale };
+          },
+          subscribe: (callback) => {
+            termListenersRef.current.add(callback);
+            return () => termListenersRef.current.delete(callback);
+          },
+        }),
         identity: sdkIdentity,
         context: {
           appDefinition: fullPayload.app_definition || {},
@@ -721,7 +736,7 @@ const AppRuntimeHost = ({
           get host() {
             return readHostContext();
           },
-          // Fires with the latest `host` when the host's locale, timeZone or active businessUnit changes; returns the unsubscribe.
+          // Fires with the latest `host` when the host's locale, timeZone, active businessUnit or vocabulary revision changes; returns the unsubscribe.
           onHostChange: (callback) => {
             if (typeof callback !== "function") return () => {};
             hostListenersRef.current.add(callback);
