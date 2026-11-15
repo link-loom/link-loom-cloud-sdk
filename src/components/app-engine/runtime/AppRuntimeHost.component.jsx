@@ -18,7 +18,6 @@ import RuntimeHttpClient from "../../../features/app-engine/runtime/shared/runti
 import { createLoomClient } from "../../../features/app-engine/runtime/shared/loom-identity.client";
 import { buildBusinessUnitHeaders } from "../../../features/app-engine/runtime/shared/business-unit.header";
 import { createAppBackend } from "../../../features/app-engine/runtime/backend/app-backend.client";
-import { buildTermsNamespace } from "@/features/app-engine/terms/terms.resolver";
 import { buildAppsNamespace } from "../../../features/app-engine/runtime/apps/app-apps";
 import { buildTermsNamespace } from "../../../features/app-engine/terms/terms.resolver";
 import { createUuid } from "../../../features/app-engine/runtime/shared/runtime-ids";
