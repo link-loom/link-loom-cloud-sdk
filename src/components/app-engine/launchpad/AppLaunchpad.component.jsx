@@ -29,6 +29,7 @@ import {
 import CatalogAppIconComponent, { hasSvgAppIcon } from "../CatalogAppIcon.component";
 import { getCategoryIcon, getCategoryTint } from "../categoryIcon.util";
 import { LAUNCHPAD_THEME as THEME } from "../defaults/launchpad.theme";
+import { resolveIntegratorBrand } from "./integratorBrand.util";
 import AppContextMenuComponent from "./AppContextMenu.component";
 import StoneOSTabsComponent from "./StoneOSTabs.component";
 import LaunchpadSearchFieldComponent from "./LaunchpadSearchField.component";
@@ -225,6 +226,9 @@ const tileSx = (active) => ({
 });
 
 function AppTile({ entry, onOpen, onContextMenu, index = 0, intent = null, drag }) {
+  const { brand: hostBrand, renderBrandMark } = useLaunchpadConfig();
+  const brand = resolveIntegratorBrand(entry, hostBrand);
+
   return (
     <Box
       component="button"
@@ -237,13 +241,31 @@ function AppTile({ entry, onOpen, onContextMenu, index = 0, intent = null, drag 
       onDragEnd={drag ? drag.onDragEnd : undefined}
       onClick={() => onOpen(entry)}
       onContextMenu={(event) => onContextMenu?.(event, entry)}
-      sx={tileSx(false)}
+      sx={{ ...tileSx(false), position: "relative" }}
       aria-label={entry.name}
     >
       <AppGlyph entry={entry} />
       <Typography variant="subtitle1" noWrap sx={{ maxWidth: "100%", color: "text.secondary" }}>
         {entry.name}
       </Typography>
+      {brand ? (
+        <Box
+          data-testid="launchpad-brand"
+          sx={{ display: "flex", alignItems: "center", gap: 0.75, maxWidth: "100%", color: "text.secondary" }}
+        >
+          {renderBrandMark ? renderBrandMark(brand, 16) : null}
+          <Typography variant="caption" noWrap sx={{ minWidth: 0 }}>
+            {brand.display_name}
+          </Typography>
+        </Box>
+      ) : null}
+      {brand?.accent ? (
+        <Box
+          data-testid="launchpad-brand-accent"
+          aria-hidden="true"
+          sx={{ position: "absolute", left: 16, right: 16, bottom: 0, height: "2px", borderRadius: "2px", backgroundColor: brand.accent }}
+        />
+      ) : null}
     </Box>
   );
 }
