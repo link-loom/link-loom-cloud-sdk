@@ -21,6 +21,8 @@ export default class PlatformInfrastructureConnectorConnectionService extends Ba
       revoke: "/platform-infrastructure/connector/connection/revoke",
       exportConfig: "/platform-infrastructure/connector/connection/export-config",
       importConfig: "/platform-infrastructure/connector/connection/import-config",
+      resync: "/platform-infrastructure/connector/connection/resync",
+      resend: "/platform-infrastructure/connector/connection/resend",
     };
   }
 
@@ -95,6 +97,27 @@ export default class PlatformInfrastructureConnectorConnectionService extends Ba
     return super.get(
       { page, pageSize },
       { endpoint: `${this.serviceEndpoints.get}${id}/runs` },
+    );
+  }
+
+  // Replays a connection from a date; the route needs the explicit confirmation and leaves an audit record.
+  async resync({ id, from, jobName }) {
+    return super.post(
+      { id, from, job_name: jobName, confirm: true },
+      { endpoint: this.serviceEndpoints.resync },
+    );
+  }
+
+  // Puts a dead outgoing message back in line.
+  async resend(messageId) {
+    return super.post({ id: messageId }, { endpoint: this.serviceEndpoints.resend });
+  }
+
+  // Outgoing messages of a connection, optionally of one state (such as dead).
+  async outbox(id, { state, page, pageSize } = {}) {
+    return super.get(
+      { state, page, pageSize },
+      { endpoint: `${this.serviceEndpoints.get}${id}/outbox` },
     );
   }
 }

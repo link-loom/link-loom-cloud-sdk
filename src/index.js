@@ -166,6 +166,7 @@ export { default as AppEngineAppSuiteService } from './services/app-engine/app-s
 export { default as AppEngineAppEntitlementService } from './services/app-engine/app-entitlement/app-entitlement.service';
 export { default as PlatformInfrastructureConnectorDefinitionService } from './services/platform-infrastructure/connector-definition/connector-definition.service';
 export { default as PlatformInfrastructureConnectorConnectionService } from './services/platform-infrastructure/connector-connection/connector-connection.service';
+export { default as PlatformInfrastructureConnectorProposalService } from './services/platform-infrastructure/connector-proposal/connector-proposal.service';
 
 // Adapters
 export { default as fetchAllPages } from './services/utils/fetchAllPages';

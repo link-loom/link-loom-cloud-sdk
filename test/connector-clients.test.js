@@ -2,6 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 import ConnectorConnectionService from "../src/services/platform-infrastructure/connector-connection/connector-connection.service.js";
+import ConnectorProposalService from "../src/services/platform-infrastructure/connector-proposal/connector-proposal.service.js";
 import ConnectorDefinitionService from "../src/services/platform-infrastructure/connector-definition/connector-definition.service.js";
 
 const BASE_URL = "https://llc.test";
@@ -97,5 +98,42 @@ describe("connector definition client", () => {
 
     await service.getBySlug("ical.channel");
     assert.match(last().url, new RegExp(`^${base}slug\\?.*search=ical.channel`));
+  });
+});
+
+describe("connector sync and proposal clients", () => {
+  const base = `${BASE_URL}/platform-infrastructure/connector`;
+
+  it("replays, resends and reads the outbox of a connection", async () => {
+    const { service, last } = withRecorder(ConnectorConnectionService);
+
+    await service.resync({ id: "c1", from: "2026-01-01", jobName: "orders" });
+    assert.deepEqual(
+      [last().method, last().url, last().body],
+      ["POST", `${base}/connection/resync`, { id: "c1", from: "2026-01-01", job_name: "orders", confirm: true }],
+    );
+
+    await service.resend("m1");
+    assert.deepEqual([last().method, last().url, last().body], ["POST", `${base}/connection/resend`, { id: "m1" }]);
+
+    await service.outbox("c1", { state: "dead" });
+    assert.match(last().url, /connection\/c1\/outbox\?.*state=dead/);
+  });
+
+  it("proposes, lists, confirms and rejects with ids and never an organization", async () => {
+    const { service, last } = withRecorder(ConnectorProposalService);
+
+    await service.propose({ kind: "pause", payload: { connection_id: "c1" } });
+    assert.deepEqual([last().method, last().url], ["POST", `${base}/proposal/propose`]);
+
+    await service.list({ proposalState: "proposed", connectionId: "c1" });
+    assert.match(last().url, /proposal\/\?.*proposal_state=proposed/);
+
+    await service.confirm("p1");
+    assert.deepEqual([last().url, last().body], [`${base}/proposal/confirm`, { proposal_id: "p1", confirmed: true }]);
+
+    await service.reject("p1");
+    assert.deepEqual([last().url, last().body], [`${base}/proposal/reject`, { proposal_id: "p1" }]);
+    assert.equal(Object.keys(last().body).includes("organization_id"), false);
   });
 });
