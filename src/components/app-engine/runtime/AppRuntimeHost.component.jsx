@@ -18,6 +18,7 @@ import RuntimeHttpClient from "../../../features/app-engine/runtime/shared/runti
 import { createLoomClient } from "../../../features/app-engine/runtime/shared/loom-identity.client";
 import { buildBusinessUnitHeaders } from "../../../features/app-engine/runtime/shared/business-unit.header";
 import { createAppBackend } from "../../../features/app-engine/runtime/backend/app-backend.client";
+import { buildAppsNamespace } from "../../../features/app-engine/runtime/apps/app-apps";
 import { createUuid } from "../../../features/app-engine/runtime/shared/runtime-ids";
 import {
   buildIdentityHeaders,
@@ -280,6 +281,9 @@ const AppRuntimeHost = ({
   onClose,
   onSubmitOutput,
   onNavigate,
+  onOpenApp,
+  listApps,
+  appEntitlementService,
   onRouteChange,
   onStateCapture,
   onRequestEscalation,
@@ -697,6 +701,14 @@ const AppRuntimeHost = ({
           routePath: sessionData.route_path,
         },
         input: inputData,
+        apps: buildAppsNamespace({
+          fromAppSlug: sessionData.app_slug || appSlug,
+          manifest: fullPayload.app_version?.manifest || fullPayload.app_definition?.manifest,
+          entitlementService: appEntitlementService,
+          onOpenApp,
+          listApps,
+          emitEvent: (name, payload) => sdk.loom.post("/communication/signal/send", { channel: "platform.industry", name, payload }),
+        }),
         identity: sdkIdentity,
         context: {
           appDefinition: fullPayload.app_definition || {},

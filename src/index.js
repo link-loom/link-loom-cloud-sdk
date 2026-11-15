@@ -103,6 +103,7 @@ export {
   buildAppRuntimeDeepLink,
 } from './components/app-engine/notifications/app-notification-signals';
 export { default as VeripassLogo } from './components/app-engine/runtime/identity/VeripassLogo.component';
+export { buildAppsNamespace, APP_OPEN_REASONS } from './features/app-engine/runtime/apps/app-apps';
 export { clearAppDataCache, VERIPASS_LOGOUT_EVENT } from './features/app-engine/runtime/data/data-cache';
 export { default as AppDataClient } from './features/app-engine/runtime/data/data-client';
 export { applyPatchOperations, validatePatchOperations, PATCH_OPERATIONS } from './features/app-engine/runtime/data/data-patch';
