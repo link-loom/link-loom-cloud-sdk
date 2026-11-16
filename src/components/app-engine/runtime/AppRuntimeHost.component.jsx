@@ -19,6 +19,7 @@ import { createLoomClient } from "../../../features/app-engine/runtime/shared/lo
 import { buildBusinessUnitHeaders } from "../../../features/app-engine/runtime/shared/business-unit.header";
 import { createAppBackend } from "../../../features/app-engine/runtime/backend/app-backend.client";
 import { buildAppsNamespace } from "../../../features/app-engine/runtime/apps/app-apps";
+import { buildCollabNamespace } from "../../../features/app-engine/runtime/collab/app-collab";
 import { buildTermsNamespace } from "../../../features/app-engine/terms/terms.resolver";
 import { createUuid } from "../../../features/app-engine/runtime/shared/runtime-ids";
 import {
@@ -717,6 +718,15 @@ const AppRuntimeHost = ({
         terms: buildTermsNamespace({
           read: () => {
             const host = readHostContext();
+        collab: buildCollabNamespace({
+          appSlug: sessionData.app_slug || appSlug,
+          getBaseUrl: () => eventsBaseUrl || loomBaseUrl || apiBaseUrl,
+          getParams: () => ({
+            organization_id: identitySession?.organizationId || eventOrganizationId,
+            access_token: identitySession?.token,
+            app_session_id: activeSessionRef.current,
+          }),
+        }),
             return { terms: host?.terms || {}, revision: host?.revision ?? 0, lang: host?.locale };
           },
           subscribe: (callback) => {
