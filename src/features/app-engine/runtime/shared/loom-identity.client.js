@@ -9,6 +9,7 @@ export const createLoomClient = (http) => ({
   headers: () => http.headers(),
   get: (path, params, { signal, headers } = {}) => http.request({ path, query: params, signal, headers }),
   post: (path, body, { signal, headers } = {}) => http.request({ method: "POST", path, body: body ?? {}, signal, headers }),
+  put: (path, body, { signal, headers } = {}) => http.request({ method: "PUT", path, body: body ?? {}, signal, headers }),
   patch: (path, body, { signal, headers } = {}) => http.request({ method: "PATCH", path, body: body ?? {}, signal, headers }),
   delete: (path, body, { signal, headers } = {}) => http.request({ method: "DELETE", path, body, signal, headers }),
 });

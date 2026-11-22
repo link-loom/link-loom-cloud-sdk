@@ -179,6 +179,7 @@ describe("sdk.backend requests", () => {
     const { backend, calls } = createRuntime();
 
     await backend.post("/journal-entry/", { period: "2026-09" });
+    await backend.put("/journal-entry/", { id: "je-1", memo: "Open" });
     await backend.patch("/journal-entry/", { id: "je-1", memo: "Close" });
     await backend.delete("/journal-entry/", { id: "je-1" });
 
@@ -186,6 +187,7 @@ describe("sdk.backend requests", () => {
       calls.map(({ url, method, body, headers }) => ({ url, method, body, contentType: headers["Content-Type"] })),
       [
         { url: `${BASE_URL}/apps/stoneos-accounting/v1/journal-entry/`, method: "POST", body: '{"period":"2026-09"}', contentType: "application/json" },
+        { url: `${BASE_URL}/apps/stoneos-accounting/v1/journal-entry/`, method: "PUT", body: '{"id":"je-1","memo":"Open"}', contentType: "application/json" },
         { url: `${BASE_URL}/apps/stoneos-accounting/v1/journal-entry/`, method: "PATCH", body: '{"id":"je-1","memo":"Close"}', contentType: "application/json" },
         { url: `${BASE_URL}/apps/stoneos-accounting/v1/journal-entry/`, method: "DELETE", body: '{"id":"je-1"}', contentType: "application/json" },
       ],

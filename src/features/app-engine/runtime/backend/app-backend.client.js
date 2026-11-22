@@ -98,6 +98,7 @@ export const createAppBackendClient = ({ loom, namespace }) => {
     headers: () => loom.headers(),
     get: async (path, query, options) => loom.get(resolve(path), toNamespaceQuery(query), options),
     post: async (path, body, options) => loom.post(resolve(path), body, options),
+    put: async (path, body, options) => loom.put(resolve(path), body, options),
     patch: async (path, body, options) => loom.patch(resolve(path), body, options),
     delete: async (path, body, options) => loom.delete(resolve(path), body, options),
   });
