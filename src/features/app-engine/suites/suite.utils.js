@@ -20,19 +20,28 @@ const byCatalogOrder = (left, right) =>
 export const orderSuites = (suites) => [...suites].sort(byCatalogOrder);
 
 /**
- * The suite each app is shown under: the first suite, in catalog order, that lists it. The model has
- * no primary suite, and the catalog seeds every app in the suite of its domain, so this is that one.
+ * The suite each app is shown under: the first suite, in catalog order, that lists it, except that an engine app shared by
+ * several industry suites sits with the industry suite that has the most of the installed apps (the one the organization runs).
+ * The model has no primary suite, and the catalog seeds every app in the suite of its domain, so this is that one.
  */
-export const primarySuiteByAppSlug = (suites) => {
+export const primarySuiteByAppSlug = (suites, installedSlugs = []) => {
   const primary = new Map();
+  const installed = new Set(installedSlugs);
+  const isIndustry = (suite) => suite.kind?.name === "industry" || suite.kind === "industry";
+  const installedCountOf = (suite) => (suite.apps || []).filter((member) => installed.has(member.app_slug)).length;
 
   orderSuites(suites).forEach((suite) => {
+    const count = installedCountOf(suite);
+
     (suite.apps || []).forEach((member) => {
-      if (!primary.has(member.app_slug)) primary.set(member.app_slug, suite);
+      const current = primary.get(member.app_slug);
+
+      if (!current) primary.set(member.app_slug, { suite, count });
+      else if (isIndustry(suite) && isIndustry(current.suite) && count > current.count) primary.set(member.app_slug, { suite, count });
     });
   });
 
-  return primary;
+  return new Map([...primary].map(([appSlug, { suite }]) => [appSlug, suite]));
 };
 
 /**
@@ -41,7 +50,10 @@ export const primarySuiteByAppSlug = (suites) => {
  * no suite, and the folders people made themselves, which stay as they are.
  */
 export const suiteFolders = ({ items, suites }) => {
-  const primary = primarySuiteByAppSlug(suites);
+  const primary = primarySuiteByAppSlug(
+    suites,
+    items.filter((item) => item.kind !== "group").map((item) => item.slug),
+  );
   const appsBySuite = new Map();
   const loose = [];
 

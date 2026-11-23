@@ -54,3 +54,29 @@ test("without suites everything stays loose", () => {
   assert.equal(folders.length, 0);
   assert.equal(loose.length, 1);
 });
+
+test("an engine app shared by two industries sits with the suite that has more of the installed apps", () => {
+  const suites = [
+    { slug: "security", kind: { name: "industry" }, display_order: 1, apps: [{ app_slug: "stoneos-site-coverage" }, { app_slug: "stoneos-org-structure" }] },
+    {
+      slug: "staffing",
+      kind: { name: "industry" },
+      display_order: 2,
+      apps: [{ app_slug: "stoneos-site-coverage" }, { app_slug: "stoneos-org-structure" }, { app_slug: "stoneos-payroll" }, { app_slug: "stoneos-recruiting" }],
+    },
+  ];
+  const items = ["stoneos-site-coverage", "stoneos-org-structure", "stoneos-payroll", "stoneos-recruiting"].map((slug) => ({ id: slug, kind: "app", slug }));
+  const { folders } = suiteFolders({ items, suites });
+
+  assert.deepEqual(folders.map((folder) => folder.suite.slug), ["staffing"]);
+  assert.equal(folders[0].apps.length, 4);
+});
+
+test("with the same count of installed apps the first suite in catalog order wins", () => {
+  const suites = [
+    { slug: "first", kind: { name: "industry" }, display_order: 1, apps: [{ app_slug: "shared" }] },
+    { slug: "second", kind: { name: "industry" }, display_order: 2, apps: [{ app_slug: "shared" }] },
+  ];
+
+  assert.equal(primarySuiteByAppSlug(suites, ["shared"]).get("shared").slug, "first");
+});
