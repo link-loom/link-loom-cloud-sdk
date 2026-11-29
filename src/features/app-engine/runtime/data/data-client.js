@@ -684,12 +684,21 @@ export default class AppDataClient {
     return Promise.resolve(record);
   }
 
+  // A local id whose create is no longer queued and was never mapped belongs to a record the server refused:
+  // an edit queued for it would wait for an id that never comes and block every write behind it.
+  #isOrphanLocalId(resolvedId) {
+    return isLocalId(resolvedId) && !this._outbox.hasPending(resolvedId);
+  }
+
   update(id, patch = {}, { expectedRevision } = {}) {
     if (!id) {
       throw new Error("id is required");
     }
 
     const resolvedId = this.#resolveId(id);
+    if (this.#isOrphanLocalId(resolvedId)) {
+      return Promise.reject(new Error(`${id} was refused by the server and no longer exists`));
+    }
     const current = this._store.getRecordEntry(resolvedId)?.record;
     const fields = toRecordFields(patch);
     const timestamp = this._now();
@@ -720,6 +729,9 @@ export default class AppDataClient {
     }
 
     const resolvedId = this.#resolveId(id);
+    if (this.#isOrphanLocalId(resolvedId)) {
+      return Promise.reject(new Error(`${id} was refused by the server and no longer exists`));
+    }
     const current = this._store.getRecordEntry(resolvedId)?.record;
     // Without a cached copy there is nothing to patch locally: the next read returns the server result.
     const record = current ? { ...applyPatchOperations(current, operations), modified: { timestamp: this._now() } } : null;

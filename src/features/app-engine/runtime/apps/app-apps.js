@@ -11,6 +11,8 @@ export const APP_OPEN_MODES = {
   modal: "modal",
 };
 
+export const EMBEDDED_LAUNCH_MODE = "embedded";
+
 export const APP_OPENED_EVENT = "platform.industry.app.opened";
 
 const ABSOLUTE_URL = /^[a-z][a-z0-9+.-]*:/i;
@@ -57,9 +59,10 @@ const isEntitledAnswer = (response) => {
  * - manifest: manifest of the origin app (`opens_apps` is the explicit allowlist).
  * - entitlementService: app-entitlement service (`getByParameters({ queryselector: 'app-slug', search })`).
  * - onOpenApp / listApps: host callbacks; without them the namespace refuses with `not_allowed`.
+ * - onMountEmbedded: host callback that renders an app in a container in `embedded` mode; returns `{ unmount }`.
  * - emitEvent(name, payload): audit sink (the host sends it as a signal).
  */
-export const buildAppsNamespace = ({ fromAppSlug, fromLaunchMode, manifest, entitlementService, onOpenApp, listApps, emitEvent } = {}) => {
+export const buildAppsNamespace = ({ fromAppSlug, fromLaunchMode, manifest, entitlementService, onOpenApp, onMountEmbedded, listApps, emitEvent } = {}) => {
   const hasHost = typeof onOpenApp === "function" && typeof listApps === "function";
 
   const safeList = async () => {
@@ -119,6 +122,35 @@ export const buildAppsNamespace = ({ fromAppSlug, fromLaunchMode, manifest, enti
     }
   };
 
+  // The host paints an app of the `opens_apps` allowlist inside `container` in `embedded` mode (a whiteboard card).
+  // The handle is synchronous so the caller can unmount before the checks end; `onState` receives what the
+  // mounted app reports through `sdk.embedded.report`. A refusal leaves the container empty and reports `no_access`.
+  const mountEmbedded = ({ slug, route = "/", block, input = {}, container, onState } = {}) => {
+    let handle = null;
+    let cancelled = false;
+    const reportRefusal = () => {
+      if (typeof onState === "function") onState({ sync_state: "no_access", snapshot: null });
+    };
+
+    const start = async () => {
+      if (typeof onMountEmbedded !== "function" || !container) return reportRefusal();
+      if (!isValidAppRoute(route) || !isPlainObject(input) || !isJsonSafeInput(input)) return reportRefusal();
+      if (await resolveRefusal(slug)) return reportRefusal();
+      if (cancelled) return;
+      handle = onMountEmbedded({ slug, route, block, input, container, onState, fromAppSlug });
+    };
+
+    start().catch(reportRefusal);
+
+    return {
+      unmount: () => {
+        cancelled = true;
+        handle?.unmount?.();
+        handle = null;
+      },
+    };
+  };
+
   const canOpen = async (slug) => (await resolveRefusal(slug)) === null;
 
   const list = async () => {
@@ -130,5 +162,5 @@ export const buildAppsNamespace = ({ fromAppSlug, fromLaunchMode, manifest, enti
     );
   };
 
-  return { open, canOpen, list };
+  return { open, canOpen, list, mountEmbedded };
 };

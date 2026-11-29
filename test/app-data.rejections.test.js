@@ -270,6 +270,15 @@ describe("sdk.data refusals of the queued writes", () => {
     );
   });
 
+  it("refuses an edit of a record whose create the server refused, so nothing waits for an id that never comes", async () => {
+    const { client } = createClient({ decide: () => refused(409, DUPLICATE) });
+    const local = await client.create("invoices", { data: { number: "A-1" } });
+    await client.flush();
+    await assert.rejects(client.patch(local.id, [{ op: "set", path: "data.note", value: "x" }]));
+    await assert.rejects(client.update(local.id, { data: { number: "A-2" } }));
+    assert.equal(client.status().pending, 0);
+  });
+
   it("keeps the refusals until the app acknowledges them, and notifies the change", async () => {
     const { client } = createClient({ decide: () => refused(409, DUPLICATE) });
     const sdk = client.toSdk();
@@ -297,6 +306,45 @@ describe("sdk.data refusals of the queued writes", () => {
     }
 
     assert.equal(client.status().failures.length, 20);
+  });
+});
+
+describe("sdk.data writes that name a local record nobody will create", () => {
+  const ghostPatch = (client) =>
+    client._outbox.enqueue({
+      op: "patch",
+      payload: { id: "local-ghost", operations: [{ op: "push-capped", path: "data.pending_updates", value: { seq: 1 }, max: 10 }] },
+      targetId: "local-ghost",
+    });
+
+  it("drops the orphan write instead of blocking the queue, and the next create reaches the server", async () => {
+    const { client, batches } = createClient({ decide: () => ({ status: 200, success: true, result: { id: "appdat-9", revision: 1 } }) });
+    ghostPatch(client);
+
+    const created = await client.create("invoices", { title: "INV-3", data: { number: "INV-3" } });
+    const outcome = await client.flush();
+
+    assert.equal(outcome.ok, true);
+    assert.equal(client.status().pending, 0, "nothing stays queued");
+    assert.equal(batches.length, 1, "only the create was sent");
+    assert.equal(batches[0].length, 1);
+    assert.equal(batches[0][0].op, "create");
+    assert.equal(client._store.getMeta().idMap[created.id], "appdat-9", "the create was mapped to its server id");
+    assert.deepEqual(
+      client.status().failures.map(({ op, target_id, error_code }) => ({ op, target_id, error_code })),
+      [{ op: "patch", target_id: "local-ghost", error_code: "APP_DATA_ORPHAN_REFERENCE" }],
+    );
+  });
+
+  it("keeps a write that follows a create still queued", async () => {
+    const { client, batches } = createClient({ decide: () => ({ status: 200, success: true, result: { id: "appdat-1", revision: 1 } }) });
+
+    const created = await client.create("invoices", { title: "INV-4", data: {} });
+    await client.patch(created.id, [{ op: "push-capped", path: "data.pending_updates", value: { seq: 1 }, max: 10 }]);
+    await client.flush();
+
+    assert.deepEqual(batches.flat().map((operation) => operation.op), ["create", "patch"]);
+    assert.deepEqual(client.status().failures, []);
   });
 });
 

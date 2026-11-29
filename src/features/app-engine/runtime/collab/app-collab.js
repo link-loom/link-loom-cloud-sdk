@@ -14,6 +14,8 @@ export const COLLAB_EVENTS = {
   peerLeft: "collab::peer-left",
 };
 
+export const BOARD_NAMESPACE = "/board";
+
 export const COLLAB_ROLES = { editor: "editor", spectator: "spectator" };
 
 const BINARY_CHUNK = 0x8000;
@@ -44,6 +46,31 @@ const defaultSocketFactory = (url, options) => io(url, options);
  * belongs to the app; `isPersister()` is true for the editor with the smallest peer id.
  */
 export const buildCollabNamespace = ({ appSlug, getBaseUrl, getParams, socketFactory = defaultSocketFactory }) => ({
+  // `/board` relay of the whiteboard (plan section 6.5): hands the app a socket.io socket already
+  // authorized with the app session. The relay protocol (sync, awareness, summon) belongs to the app;
+  // reconnection with exponential backoff is configured here.
+  openBoard: ({ recordId }) => {
+    if (!recordId) {
+      throw new Error("collab.openBoard requires a recordId");
+    }
+
+    return socketFactory(`${getBaseUrl().replace(/\/$/, "")}${BOARD_NAMESPACE}`, {
+      transports: ["websocket"],
+      reconnection: true,
+      reconnectionDelay: 1000,
+      reconnectionDelayMax: 15000,
+      auth: (deliver) => {
+        const current = getParams();
+        deliver({
+          access_token: current.access_token,
+          app_session_id: current.app_session_id,
+          organization_id: current.organization_id,
+          record_id: recordId,
+        });
+      },
+    });
+  },
+
   join: async ({ collection, id }) => {
     if (!collection || !id) {
       throw new Error("collab.join requires a collection and an id");

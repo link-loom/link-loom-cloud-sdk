@@ -266,6 +266,23 @@ const freezeHostContext = (hostContext) => {
   return Object.freeze(copy);
 };
 
+// Renders another app in `container` with its own runtime host in `embedded` mode and returns `{ unmount }`.
+// The nested host keeps the identity and services of the caller; what the app reports reaches `onState`.
+const mountEmbeddedApp = ({ slug, route, block, input, container, onState, hostProps }) => {
+  const root = ReactDOMClient.createRoot(container);
+  root.render(
+    <AppRuntimeHost
+      {...hostProps}
+      appSlug={slug}
+      routePath={block ? `${route.replace(/\/$/, "")}/${block}` : route}
+      launchMode="embedded"
+      inputPayload={input}
+      onEmbeddedState={onState}
+    />,
+  );
+  return { unmount: () => setTimeout(() => root.unmount(), 0) };
+};
+
 const AppRuntimeHost = ({
   appSlug,
   routePath,
@@ -284,6 +301,8 @@ const AppRuntimeHost = ({
   onSubmitOutput,
   onNavigate,
   onOpenApp,
+  onEmbeddedState,
+  onChangeBusinessUnit,
   listApps,
   appEntitlementService,
   onRouteChange,
@@ -310,6 +329,8 @@ const AppRuntimeHost = ({
   inputPayloadRef.current = inputPayload || EMPTY_PAYLOAD;
   const getIdentitySessionRef = useRef(getIdentitySession);
   getIdentitySessionRef.current = getIdentitySession;
+  const onChangeBusinessUnitRef = useRef(onChangeBusinessUnit);
+  onChangeBusinessUnitRef.current = onChangeBusinessUnit;
   const hostContextRef = useRef(hostContext);
   hostContextRef.current = hostContext;
   const frozenHostRef = useRef({ key: undefined, value: null });
@@ -568,6 +589,7 @@ const AppRuntimeHost = ({
         ...mergedPayload,
         _loom_route_path: sessionData.route_path || routePath || "/",
         _loom_launch_mode: sessionData.launch_mode || launchMode,
+        ...(onEmbeddedState ? { onCardState: onEmbeddedState } : {}),
       };
 
       const { identitySession, directoryProfile, loomBaseUrl } = runtimeContext;
@@ -712,12 +734,33 @@ const AppRuntimeHost = ({
           manifest: fullPayload.app_version?.manifest || fullPayload.app_definition?.manifest,
           entitlementService: appEntitlementService,
           onOpenApp,
+          onMountEmbedded: ({ slug, route, block, input, container, onState }) =>
+            mountEmbeddedApp({
+              slug,
+              route,
+              block,
+              input,
+              container,
+              onState,
+              hostProps: {
+                apiBaseUrl,
+                eventsBaseUrl,
+                eventSubject,
+                eventOrganizationId,
+                getIdentitySession,
+                loomCloudBaseUrl,
+                hostContext,
+                ui,
+                appSessionService,
+                appEntitlementService,
+                onOpenApp,
+                onChangeBusinessUnit,
+                listApps,
+              },
+            }),
           listApps,
           emitEvent: (name, payload) => sdk.loom.post("/communication/signal/send", { channel: "platform.industry", name, payload }),
         }),
-        terms: buildTermsNamespace({
-          read: () => {
-            const host = readHostContext();
         collab: buildCollabNamespace({
           appSlug: sessionData.app_slug || appSlug,
           getBaseUrl: () => eventsBaseUrl || loomBaseUrl || apiBaseUrl,
@@ -727,6 +770,9 @@ const AppRuntimeHost = ({
             app_session_id: activeSessionRef.current,
           }),
         }),
+        terms: buildTermsNamespace({
+          read: () => {
+            const host = readHostContext();
             return { terms: host?.terms || {}, revision: host?.revision ?? 0, lang: host?.locale };
           },
           subscribe: (callback) => {
@@ -744,6 +790,13 @@ const AppRuntimeHost = ({
           loomCloudBaseUrl: loomBaseUrl,
           get host() {
             return readHostContext();
+          },
+          // Asks the host to make `unitId` the active business unit ('' or null is the consolidated view). Resolves true when the host took it.
+          setBusinessUnit: async (unitId) => {
+            const changeBusinessUnit = onChangeBusinessUnitRef.current;
+            if (typeof changeBusinessUnit !== "function") return false;
+            await changeBusinessUnit(unitId || null);
+            return true;
           },
           // Fires with the latest `host` when the host's locale, timeZone, active businessUnit or vocabulary revision changes; returns the unsubscribe.
           onHostChange: (callback) => {
@@ -801,6 +854,11 @@ const AppRuntimeHost = ({
             });
           }
           if (onSubmitOutput) onSubmitOutput(payload);
+        },
+        embedded: {
+          report: (report) => {
+            if (onEmbeddedState) onEmbeddedState(report);
+          },
         },
         close: () => {
           if (onClose) onClose();

@@ -6,6 +6,10 @@ const MAX_BATCH_SIZE = 50;
 const REFERENCE_FIELDS = ["id", "parent_id", "ref_id", "acl_source_id"];
 // A unique index of the app refused the write (409): not a revision conflict, so nothing to merge with.
 export const DUPLICATE_ERROR_CODE = "APP_DATA_DUPLICATE";
+// A queued write names a local id whose create is neither queued nor mapped: it can never be sent.
+export const ORPHAN_ERROR_CODE = "APP_DATA_ORPHAN_REFERENCE";
+const ORPHAN_STATUS = 422;
+const ORPHAN_MESSAGE = "The write names a record created on this device that no longer exists";
 
 // Outbox entries keep the client method names; the batch endpoint speaks the route names.
 const BATCH_OPERATION_NAMES = {
@@ -168,6 +172,37 @@ export default class AppDataOutbox {
     );
   }
 
+  // A write that names a local id nobody will ever map (its create was refused or lost, for example by an
+  // earlier version of the client) would sit at the head of the queue and hold every write behind it.
+  #findOrphan() {
+    const { idMap } = this._store.getMeta();
+    const entries = this.entries();
+
+    return entries.find((entry) => {
+      if (this.isInFlight(entry)) {
+        return false;
+      }
+      const payload = rewriteReferences(entry.payload, idMap);
+      return REFERENCE_FIELDS.some(
+        (field) =>
+          isLocalId(payload[field]) &&
+          payload[field] !== entry.local_id &&
+          !entries.some((candidate) => candidate.local_id === payload[field]),
+      );
+    });
+  }
+
+  async #discardOrphans() {
+    for (let orphan = this.#findOrphan(); orphan; orphan = this.#findOrphan()) {
+      this.#removeEntry(orphan.client_mutation_id);
+      await this._handlers.onRejected(orphan, {
+        status: ORPHAN_STATUS,
+        record: { error_code: ORPHAN_ERROR_CODE },
+        message: ORPHAN_MESSAGE,
+      });
+    }
+  }
+
   #nextBatch(maxSize) {
     const { idMap } = this._store.getMeta();
     const batch = [];
@@ -213,6 +248,7 @@ export default class AppDataOutbox {
     let applied = 0;
 
     for (;;) {
+      await this.#discardOrphans();
       const batch = this.#nextBatch(maxSize);
       if (!batch.length) {
         return { ok: true, applied };
