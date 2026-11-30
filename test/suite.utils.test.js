@@ -80,3 +80,26 @@ test("with the same count of installed apps the first suite in catalog order win
 
   assert.equal(primarySuiteByAppSlug(suites, ["shared"]).get("shared").slug, "first");
 });
+
+test("when two industry suites list every installed app, the one that lists them first wins (security and staffing)", () => {
+  const member = (slugs) => slugs.map((app_slug, display_order) => ({ app_slug, display_order }));
+  const suites = [
+    {
+      slug: "industry-security",
+      kind: { name: "industry" },
+      display_order: 17,
+      apps: member(["stoneos-industry", "stoneos-spaces", "stoneos-site-coverage", "stoneos-contracts", "stoneos-assets", "stoneos-cameras", "stoneos-cases", "stoneos-payroll", "stoneos-recruiting", "stoneos-billing"]),
+    },
+    {
+      slug: "industry-staffing",
+      kind: { name: "industry" },
+      display_order: 18,
+      apps: member(["stoneos-industry", "stoneos-spaces", "stoneos-site-coverage", "stoneos-recruiting", "stoneos-payroll", "stoneos-billing", "stoneos-contracts", "stoneos-assets"]),
+    },
+  ];
+  const installed = ["stoneos-industry", "stoneos-spaces", "stoneos-site-coverage", "stoneos-recruiting", "stoneos-payroll", "stoneos-billing", "stoneos-contracts", "stoneos-assets"];
+  const items = installed.map((slug) => ({ id: slug, kind: "app", slug }));
+
+  assert.deepEqual(suiteFolders({ items, suites }).folders.map((folder) => folder.suite.slug), ["industry-staffing"]);
+  assert.equal(primarySuiteByAppSlug(suites, [...installed, "stoneos-cameras", "stoneos-cases"]).get("stoneos-site-coverage").slug, "industry-security");
+});

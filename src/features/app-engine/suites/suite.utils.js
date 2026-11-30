@@ -23,21 +23,29 @@ export const orderSuites = (suites) => [...suites].sort(byCatalogOrder);
  * The suite each app is shown under: the first suite, in catalog order, that lists it, except that an engine app shared by
  * several industry suites sits with the industry suite that has the most of the installed apps (the one the organization runs).
  * The model has no primary suite, and the catalog seeds every app in the suite of its domain, so this is that one.
+ * Two industry suites can list every installed app (security and staffing share their engines): then the one that lists the
+ * installed apps first wins, because an industry suite lists its core apps before the engines it borrows.
  */
 export const primarySuiteByAppSlug = (suites, installedSlugs = []) => {
   const primary = new Map();
   const installed = new Set(installedSlugs);
   const isIndustry = (suite) => suite.kind?.name === "industry" || suite.kind === "industry";
-  const installedCountOf = (suite) => (suite.apps || []).filter((member) => installed.has(member.app_slug)).length;
+  const installedOf = (suite) => (suite.apps || []).map((member, position) => ({ member, position })).filter(({ member }) => installed.has(member.app_slug));
+  const rankOf = (suite) => {
+    const members = installedOf(suite);
+
+    return { count: members.length, depth: members.reduce((sum, { member, position }) => sum + (Number.isFinite(Number(member.display_order)) ? Number(member.display_order) : position), 0) };
+  };
+  const outranks = (rank, current) => rank.count > current.count || (rank.count === current.count && rank.count > 0 && rank.depth < current.depth);
 
   orderSuites(suites).forEach((suite) => {
-    const count = installedCountOf(suite);
+    const rank = rankOf(suite);
 
     (suite.apps || []).forEach((member) => {
       const current = primary.get(member.app_slug);
 
-      if (!current) primary.set(member.app_slug, { suite, count });
-      else if (isIndustry(suite) && isIndustry(current.suite) && count > current.count) primary.set(member.app_slug, { suite, count });
+      if (!current) primary.set(member.app_slug, { suite, rank });
+      else if (isIndustry(suite) && isIndustry(current.suite) && outranks(rank, current.rank)) primary.set(member.app_slug, { suite, rank });
     });
   });
 
