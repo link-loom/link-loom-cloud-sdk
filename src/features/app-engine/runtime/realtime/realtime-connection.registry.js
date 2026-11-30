@@ -10,6 +10,8 @@ const BACKOFF_MAX_MS = 30 * 1000;
 // A lane that lived at least this long counts as a working connection and earns a fresh backoff.
 const STABLE_CONNECTION_MS = 10 * 1000;
 const EVENT_SOURCE_CLOSED = 2;
+// Matches the backend's cap on the app sessions one stream may serve (`app_session_ids`).
+const MAX_SESSIONS_PER_LANE = 32;
 const GLOBAL_REGISTRY_KEY = Symbol.for("link-loom.cloud-sdk.realtime-connection-registry.v1");
 
 const normalizeBaseUrl = (baseUrl) => String(baseUrl || "").replace(/\/+$/, "");
@@ -17,6 +19,19 @@ const normalizeBaseUrl = (baseUrl) => String(baseUrl || "").replace(/\/+$/, "");
 const withoutChannels = (params = {}) => {
   const { channels, ...rest } = params;
   return rest;
+};
+
+const withoutSession = (params = {}) => {
+  const { app_session_id: appSessionId, ...rest } = params;
+  return rest;
+};
+
+const chunk = (items, size) => {
+  const chunks = [];
+  for (let index = 0; index < items.length; index += size) {
+    chunks.push(items.slice(index, index + size));
+  }
+  return chunks;
 };
 
 const parsePayload = (event) => {
@@ -32,10 +47,12 @@ const parsePayload = (event) => {
  *
  * Browsers cap HTTP/1.1 connections per host (6 in Chrome, shared by every tab of the profile), so
  * every app runtime, embed, modal and the notifications bridge share connections here instead of
- * opening their own. A connection ("lane") is keyed by base URL + stream params without channels:
- * the backend authorizes `app-data:` channels against ONE `app_session_id` and signal payloads carry
- * no channel, so different app sessions cannot share a connection without mixing their record
- * signals. Shareable clients (`user:` channels) ride on any lane of the same identity.
+ * opening their own. A connection ("lane") is keyed by base URL + stream params without channels.
+ * When one identity has several app sessions on the page (a whiteboard with live cards of many
+ * apps), they share one lane: it names every session (`app_session_ids`, up to
+ * MAX_SESSIONS_PER_LANE per lane), the backend authorizes each channel against the session of its
+ * app, and `envelope=channel` labels every signal with its channel so it reaches only the clients
+ * listening to it. Shareable clients (`user:` channels) ride on any lane of the same identity.
  *
  * Channel changes are coalesced; a lane whose channel set changed is replaced atomically (the old
  * EventSource is closed and the new one created in the same tick, so both are never open). Lanes
@@ -131,6 +148,8 @@ export class RealtimeConnectionRegistry {
     this._flushDelay = null;
 
     const desired = this._paused ? new Map() : this.#desiredLanes();
+    // A client that moves to another lane (its page gained or lost an app session) catches up too.
+    const previouslyServed = new Set([...this._lanes.values()].flatMap((lane) => [...lane.clients]));
 
     for (const [key, lane] of this._lanes) {
       if (!desired.has(key)) {
@@ -155,17 +174,20 @@ export class RealtimeConnectionRegistry {
         continue;
       }
 
+      const movedClients = [...target.clients].some((client) => previouslyServed.has(client));
+
       const nextLane = {
         key,
         url,
         clients: target.clients,
         identityKey: target.identityKey,
+        envelope: target.envelope,
         source: null,
         boundSignals: new Set(),
         attempts: 0,
         openedAt: null,
         retryTimer: null,
-        notifyOnOpen: Boolean(lane) || notifyOnOpen,
+        notifyOnOpen: Boolean(lane) || notifyOnOpen || movedClients,
       };
       // Same tick, old socket released first: the per-host connection budget never holds both.
       if (lane) {
@@ -204,15 +226,18 @@ export class RealtimeConnectionRegistry {
   #desiredLanes() {
     const desired = new Map();
     const shareable = [];
+    const byIdentity = new Map();
 
-    const addTo = (key, description, client) => {
+    const addTo = (key, description, client, extra = {}) => {
       if (!desired.has(key)) {
         desired.set(key, {
           baseUrl: description.baseUrl,
           params: description.params,
           identityKey: description.identityKey,
+          envelope: false,
           clients: new Set(),
           channels: new Set(),
+          ...extra,
         });
       }
       const target = desired.get(key);
@@ -229,7 +254,34 @@ export class RealtimeConnectionRegistry {
         continue;
       }
       const description = this.#describe(client);
-      addTo(description.laneKey, description, client);
+      if (!byIdentity.has(description.identityKey)) {
+        byIdentity.set(description.identityKey, []);
+      }
+      byIdentity.get(description.identityKey).push({ client, description });
+    }
+
+    for (const [identityKey, entries] of byIdentity) {
+      const sessionIds = [...new Set(entries.map(({ description }) => description.params.app_session_id).filter(Boolean))].sort();
+
+      if (sessionIds.length <= 1) {
+        entries.forEach(({ client, description }) => addTo(description.laneKey, description, client));
+        continue;
+      }
+
+      const sessionChunks = chunk(sessionIds, MAX_SESSIONS_PER_LANE);
+      const laneIndexOf = new Map(sessionChunks.flatMap((sessions, index) => sessions.map((sessionId) => [sessionId, index])));
+
+      sessionChunks.forEach((sessions, index) => {
+        const first = entries.find(({ description }) => description.params.app_session_id === sessions[0]).description;
+        const shared = {
+          ...first,
+          params: { ...withoutSession(first.params), app_session_ids: sessions, envelope: "channel" },
+        };
+
+        entries
+          .filter(({ description }) => (laneIndexOf.get(description.params.app_session_id) ?? 0) === index)
+          .forEach(({ client }) => addTo(`${identityKey}|shared|${index}`, shared, client, { envelope: true }));
+      });
     }
 
     for (const client of shareable) {
@@ -313,11 +365,24 @@ export class RealtimeConnectionRegistry {
           if (lane.source !== source) {
             return;
           }
-          const payload = parsePayload(event);
-          lane.clients.forEach((laneClient) => laneClient.dispatch(signalName, payload, event));
+          this.#dispatch(lane, signalName, parsePayload(event), event);
         });
       }
     }
+  }
+
+  // A shared lane delivers `{ channel, payload }`: only the clients listening to that channel get it.
+  #dispatch(lane, signalName, data, event) {
+    const labelled = lane.envelope && data && typeof data === "object" && typeof data.channel === "string";
+    if (!labelled) {
+      lane.clients.forEach((laneClient) => laneClient.dispatch(signalName, data, event));
+      return;
+    }
+    lane.clients.forEach((laneClient) => {
+      if (this.#channelsOf(laneClient).includes(data.channel)) {
+        laneClient.dispatch(signalName, data.payload, event);
+      }
+    });
   }
 
   #closeLane(lane) {
