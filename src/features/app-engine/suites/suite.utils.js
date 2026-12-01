@@ -1,11 +1,14 @@
 /**
  * Suites as the person reads them: the suite's own fields are the default (English), and
- * `translations[locale]` overrides name, tagline and description when the reader's language has one.
+ * `translations[locale]` overrides name, tagline and description when the reader's language has one
+ * (the full tag first, then its language: "zh-CN" reads `translations.zh`).
  */
 const TRANSLATED_FIELDS = ["name", "tagline", "description"];
 
+const languageOf = (locale) => String(locale || "").split(/[-_]/)[0].toLowerCase();
+
 export const localizeSuite = (suite, locale) => {
-  const translation = suite?.translations?.[locale];
+  const translation = suite?.translations?.[locale] || suite?.translations?.[languageOf(locale)];
 
   if (!translation) return suite;
 

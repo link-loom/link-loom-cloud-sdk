@@ -1,4 +1,5 @@
 import { mergeDefaults } from "../../../components/app-engine/defaults/appEngine.defaults";
+import { labelsForLocale } from "../../../components/app-engine/defaults/label-locale";
 import {
   PLATFORM_ICON_BASE_PATH,
   platformIconSrc,
@@ -20,6 +21,11 @@ export const APPS_MENU_LABELS = {
     caption: "Plataformas de Blackwood Stone",
     more: { title: "Explorar StoneOS", subtitle: "Todas las plataformas en un solo lugar" },
   },
+  zh: {
+    title: "StoneOS",
+    caption: "Blackwood Stone 平台",
+    more: { title: "探索 StoneOS", subtitle: "所有平台，尽在一处" },
+  },
 };
 
 /**
@@ -35,7 +41,7 @@ export const stoneOSAppsMenuItems = ({
   storeLink = STONEOS_SITE_URL,
   labels,
 } = {}) => {
-  const copy = mergeDefaults(APPS_MENU_LABELS[locale] || APPS_MENU_LABELS.en, labels);
+  const copy = mergeDefaults(labelsForLocale(APPS_MENU_LABELS, locale), labels);
 
   return {
     apps: platforms.map((entry) => {

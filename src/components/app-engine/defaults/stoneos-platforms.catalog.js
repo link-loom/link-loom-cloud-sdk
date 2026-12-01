@@ -6,6 +6,8 @@
 // `icon` is a file name; the host owns the base path it serves them from. `stoneosAppSlug` is where
 // the StoneOS app that replaces the platform's own site will be named once it ships.
 
+import { labelsForLocale } from "./label-locale";
+
 const platform = ({ id, color, icon, portalUrl, labels }) =>
   Object.freeze({
     id,
@@ -15,7 +17,7 @@ const platform = ({ id, color, icon, portalUrl, labels }) =>
     portalUrl,
     supportNamespaceSlug: id,
     stoneosAppSlug: null,
-    labels: Object.freeze({ en: Object.freeze(labels.en), es: Object.freeze(labels.es) }),
+    labels: Object.freeze({ en: Object.freeze(labels.en), es: Object.freeze(labels.es), zh: Object.freeze(labels.zh) }),
   });
 
 export const STONEOS_PLATFORMS = Object.freeze([
@@ -35,6 +37,11 @@ export const STONEOS_PLATFORMS = Object.freeze([
         name: "Link Loom Cloud",
         description: "Crea, despliega y opera las aplicaciones sobre las que funciona tu organización.",
       },
+      zh: {
+        capability: "应用",
+        name: "Link Loom Cloud",
+        description: "构建、部署和运营支撑你组织运转的应用。",
+      },
     },
   }),
   platform({
@@ -52,6 +59,11 @@ export const STONEOS_PLATFORMS = Object.freeze([
         capability: "Identidad",
         name: "Veripass",
         description: "Identidad, confianza y acceso contextual para las personas y los sistemas de tu organización.",
+      },
+      zh: {
+        capability: "身份",
+        name: "Veripass",
+        description: "为你组织中的人员和系统提供身份、信任与情境化访问。",
       },
     },
   }),
@@ -71,6 +83,11 @@ export const STONEOS_PLATFORMS = Object.freeze([
         name: "Sommatic AI",
         description: "IA aplicada y sistemas de decisión que cierran el ciclo operativo.",
       },
+      zh: {
+        capability: "智能",
+        name: "Sommatic AI",
+        description: "应用型 AI 与决策系统，让运营形成闭环。",
+      },
     },
   }),
   platform({
@@ -88,6 +105,11 @@ export const STONEOS_PLATFORMS = Object.freeze([
         capability: "Analítica",
         name: "Vectry Analytics",
         description: "Arquitectura de eventos y trazabilidad total de todo lo que ocurre en tu operación.",
+      },
+      zh: {
+        capability: "分析",
+        name: "Vectry Analytics",
+        description: "事件架构与全程可追溯，覆盖你运营中发生的一切。",
       },
     },
   }),
@@ -107,6 +129,11 @@ export const STONEOS_PLATFORMS = Object.freeze([
         name: "Hivora Dynamics",
         description: "Hardware en el borde y puntos operativos, conectados con el resto de tus plataformas.",
       },
+      zh: {
+        capability: "设备",
+        name: "Hivora Dynamics",
+        description: "边缘硬件与运营终端，与你的其他平台互联互通。",
+      },
     },
   }),
   platform({
@@ -124,6 +151,11 @@ export const STONEOS_PLATFORMS = Object.freeze([
         capability: "Finanzas",
         name: "Virtual Capital of America",
         description: "Rieles financieros e infraestructura fintech para pagos, emisión y riesgo.",
+      },
+      zh: {
+        capability: "金融",
+        name: "Virtual Capital of America",
+        description: "面向支付、发卡与风控的金融通道和金融科技基础设施。",
       },
     },
   }),
@@ -143,6 +175,11 @@ export const STONEOS_PLATFORMS = Object.freeze([
         name: "Mi Retail",
         description: "El centro de operaciones desde el que cada rol gestiona la organización.",
       },
+      zh: {
+        capability: "运营",
+        name: "Mi Retail",
+        description: "各个角色统一管理组织的运营中心。",
+      },
     },
   }),
   platform({
@@ -160,6 +197,11 @@ export const STONEOS_PLATFORMS = Object.freeze([
         capability: "Aprendizaje",
         name: "Mi Campus",
         description: "Infraestructura de aprendizaje adaptativo conectada con tu operación.",
+      },
+      zh: {
+        capability: "学习",
+        name: "Mi Campus",
+        description: "与你的运营相连的自适应学习基础设施。",
       },
     },
   }),
@@ -179,6 +221,11 @@ export const STONEOS_PLATFORMS = Object.freeze([
         name: "Êtrune",
         description: "Joyería de autor y piedras preciosas certificadas.",
       },
+      zh: {
+        capability: "零售",
+        name: "Êtrune",
+        description: "原创设计珠宝与认证宝石。",
+      },
     },
   }),
 ]);
@@ -193,8 +240,8 @@ export const DEFAULT_HIDDEN_PLATFORMS = Object.freeze(["etrune"]);
 export const platformsForSettings = ({ hidden = DEFAULT_HIDDEN_PLATFORMS } = {}) =>
   STONEOS_PLATFORMS.filter((entry) => !hidden.includes(entry.id));
 
-/** A platform's capability, name and description in the locale; English when the locale has none. */
-export const platformLabels = (entry, locale = "en") => entry.labels[locale] || entry.labels.en;
+/** A platform's capability, name and description in the locale ("es", "zh-CN"…); English when the language has none. */
+export const platformLabels = (entry, locale = "en") => labelsForLocale(entry.labels, locale);
 
 /** Where the host serves a platform's logo: its base path (no trailing slash needed) and the file name. */
 export const platformIconSrc = (entry, iconBasePath) => `${iconBasePath.replace(/\/+$/, "")}/${entry.icon}`;

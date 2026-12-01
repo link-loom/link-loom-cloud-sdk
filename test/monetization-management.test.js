@@ -54,8 +54,34 @@ describe("management labels", () => {
     assert.equal(resolveAdminLabels("es").studio.tabPricing, "Precios");
   });
 
+  it("answers in Simplified Chinese for any zh locale", () => {
+    for (const locale of ["zh", "zh-CN", "zh-Hans"]) {
+      assert.equal(resolveAdminLabels(locale).studio.tabPricing, "价格", locale);
+    }
+  });
+
+  it("words every Chinese group with the same keys as English and no empty copy", () => {
+    const shapeOf = (node) =>
+      typeof node === "object" && node !== null
+        ? Object.fromEntries(Object.entries(node).map(([key, value]) => [key, shapeOf(value)]))
+        : typeof node;
+    const leavesOf = (node, path = "") =>
+      typeof node === "object" && node !== null
+        ? Object.entries(node).flatMap(([key, value]) => leavesOf(value, path ? `${path}.${key}` : key))
+        : [[path, node]];
+    const english = resolveAdminLabels("en");
+    const chinese = resolveAdminLabels("zh");
+
+    for (const group of ["help", "intro", "studioIntro", "studio", "catalog"]) {
+      assert.deepEqual(shapeOf(chinese[group]), shapeOf(english[group]), group);
+      for (const [path, leaf] of leavesOf(chinese[group])) {
+        assert.ok(typeof leaf === "string" && leaf.trim().length > 0, `${group}.${path}`);
+      }
+    }
+  });
+
   it("keeps jurisdiction figures out of the copy", () => {
-    const all = JSON.stringify([resolveAdminLabels("es"), resolveAdminLabels("en")]);
+    const all = JSON.stringify([resolveAdminLabels("es"), resolveAdminLabels("en"), resolveAdminLabels("zh")]);
 
     assert.doesNotMatch(all, /COP|DIAN|NIT|Bogot/);
   });

@@ -449,7 +449,8 @@ export const EN_CATALOG = {
     },
     "locales": {
       "en": "English",
-      "es": "Spanish"
+      "es": "Spanish",
+      "zh": "Chinese"
     },
     "enterTheVeripassIdentityThis": "Enter the Veripass identity this profile belongs to.",
     "theBillingProfileCouldNot": "The billing profile could not be saved.",

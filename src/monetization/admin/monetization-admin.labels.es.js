@@ -430,7 +430,8 @@ export const ES_CATALOG = {
     },
     "locales": {
       "en": "Inglés",
-      "es": "Español"
+      "es": "Español",
+      "zh": "Chino"
     },
     "enterTheVeripassIdentityThis": "Indica la identidad de Veripass a la que pertenece este perfil.",
     "theBillingProfileCouldNot": "No se pudo guardar el perfil de facturación.",

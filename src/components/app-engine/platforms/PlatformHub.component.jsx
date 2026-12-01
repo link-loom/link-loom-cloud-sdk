@@ -4,6 +4,7 @@ import { OpenInNew as PortalIcon, SupportAgent as SupportIcon } from "@mui/icons
 import { QuickLinkCard } from "@link-loom/react-sdk";
 
 import { mergeDefaults } from "../defaults/appEngine.defaults";
+import { labelsForLocale } from "../defaults/label-locale";
 import { PLATFORM_ICON_BASE_PATH, platformIconSrc, platformLabels } from "../defaults/stoneos-platforms.catalog";
 import { PLATFORM_HUB_LABELS } from "./platform-hub.labels";
 
@@ -51,7 +52,7 @@ function PlatformHub({
     return null;
   }
 
-  const copy = mergeDefaults(PLATFORM_HUB_LABELS[locale] || PLATFORM_HUB_LABELS.en, labels);
+  const copy = mergeDefaults(labelsForLocale(PLATFORM_HUB_LABELS, locale), labels);
   const { capability, name, description } = platformLabels(platform, locale);
   const hasSections = sections.length > 0;
   const isPlatformCardShown = showPlatformCard ?? !hasSections;

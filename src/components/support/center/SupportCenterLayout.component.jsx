@@ -5,6 +5,7 @@ import { OnPageLoaded } from "@link-loom/react-sdk";
 
 import { SupportSDKProvider, useSupportSDK } from "../../../features/support/context/SupportSDK.context";
 import { mergeDefaults } from "../../app-engine/defaults/appEngine.defaults";
+import { labelsForLocale } from "../../app-engine/defaults/label-locale";
 import { getDiagnosticsLogs, installDiagnosticsCapture } from "./diagnostics-capture";
 import { SUPPORT_ACTIONS, SUPPORT_SEGMENTS, resolveActionRoute } from "./support-center.navigation";
 import { SUPPORT_CENTER_LABELS } from "./support-center.labels";
@@ -331,7 +332,7 @@ function SupportCenterInner({
  * host's Vite variables (`VITE_LOOM_CLOUD_BACKEND_URL`, `VITE_APP_BLACKWOOD_APPS_ENVIRONMENT`).
  */
 function SupportCenterLayout({ baseUrl, getHeaders, locale = "en", labels, environment, ...centerProps }) {
-  const copy = useMemo(() => mergeDefaults(SUPPORT_CENTER_LABELS[locale] || SUPPORT_CENTER_LABELS.en, labels), [locale, labels]);
+  const copy = useMemo(() => mergeDefaults(labelsForLocale(SUPPORT_CENTER_LABELS, locale), labels), [locale, labels]);
 
   return (
     <SupportSDKProvider baseUrl={baseUrl} getHeaders={getHeaders}>

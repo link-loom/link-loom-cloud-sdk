@@ -28,7 +28,7 @@ describe("STONEOS_PLATFORMS", () => {
 
   it("is frozen, entries and labels included", () => {
     assert.ok(Object.isFrozen(STONEOS_PLATFORMS));
-    assert.ok(STONEOS_PLATFORMS.every((entry) => Object.isFrozen(entry) && Object.isFrozen(entry.labels.en) && Object.isFrozen(entry.labels.es)));
+    assert.ok(STONEOS_PLATFORMS.every((entry) => Object.isFrozen(entry) && Object.isFrozen(entry.labels.en) && Object.isFrozen(entry.labels.es) && Object.isFrozen(entry.labels.zh)));
   });
 
   it("names every platform by the capability it gives, in both languages", () => {
@@ -47,11 +47,12 @@ describe("STONEOS_PLATFORMS", () => {
     });
   });
 
-  it("keeps the same fields in English and Spanish, none of them empty", () => {
+  it("keeps the same fields in English, Spanish and Simplified Chinese, none of them empty", () => {
     for (const entry of STONEOS_PLATFORMS) {
       assert.deepEqual(Object.keys(entry.labels.es).sort(), Object.keys(entry.labels.en).sort(), entry.id);
+      assert.deepEqual(Object.keys(entry.labels.zh).sort(), Object.keys(entry.labels.en).sort(), entry.id);
 
-      for (const locale of ["en", "es"]) {
+      for (const locale of ["en", "es", "zh"]) {
         for (const [field, value] of Object.entries(entry.labels[locale])) {
           assert.ok(typeof value === "string" && value.trim().length > 0, `${entry.id}.${locale}.${field}`);
         }
@@ -74,9 +75,31 @@ describe("STONEOS_PLATFORMS", () => {
     assert.equal(byId("hivora").labels.en.name, "Hivora Dynamics");
   });
 
-  it("keeps the brand name the same in both languages", () => {
+  it("keeps the brand name the same in every language", () => {
     for (const entry of STONEOS_PLATFORMS) {
       assert.equal(entry.labels.es.name, entry.labels.en.name, entry.id);
+      assert.equal(entry.labels.zh.name, entry.labels.en.name, entry.id);
+    }
+  });
+
+  it("names every platform by its capability in Simplified Chinese, in one full-width sentence", () => {
+    assert.deepEqual(Object.fromEntries(STONEOS_PLATFORMS.map((entry) => [entry.id, entry.labels.zh.capability])), {
+      linkloom: "应用",
+      veripass: "身份",
+      sommatic: "智能",
+      vectry: "分析",
+      hivora: "设备",
+      vca: "金融",
+      miretail: "运营",
+      micampus: "学习",
+      etrune: "零售",
+    });
+
+    for (const entry of STONEOS_PLATFORMS) {
+      const { description } = entry.labels.zh;
+      assert.ok(description.endsWith("。"), `${entry.id}.zh ends without a full stop`);
+      assert.equal(description.split("。").length, 2, `${entry.id}.zh is more than one sentence`);
+      assert.ok(!/[,;:]/.test(description), `${entry.id}.zh has half-width punctuation`);
     }
   });
 
@@ -164,6 +187,14 @@ describe("platformLabels", () => {
   it("answers in the locale asked for", () => {
     assert.equal(platformLabels(byId("veripass"), "es").capability, "Identidad");
     assert.equal(platformLabels(byId("veripass"), "en").capability, "Identity");
+    assert.equal(platformLabels(byId("veripass"), "zh").capability, "身份");
+  });
+
+  it("reads the language of a regional tag", () => {
+    for (const locale of ["zh-CN", "zh-Hans", "zh_CN"]) {
+      assert.equal(platformLabels(byId("veripass"), locale).capability, "身份", locale);
+    }
+    assert.equal(platformLabels(byId("veripass"), "es-CO").capability, "Identidad");
   });
 
   it("falls back to English for a locale the platform has no copy in", () => {

@@ -1,9 +1,11 @@
 import { EN_HELP, EN_INTRO, EN_STUDIO, EN_STUDIO_INTRO, EN_CATALOG } from "./monetization-admin.labels.en";
 import { ES_HELP, ES_INTRO, ES_STUDIO, ES_STUDIO_INTRO, ES_CATALOG } from "./monetization-admin.labels.es";
+import { ZH_HELP, ZH_INTRO, ZH_STUDIO, ZH_STUDIO_INTRO, ZH_CATALOG } from "./monetization-admin.labels.zh";
 
 export const MONETIZATION_ADMIN_LABELS = {
   en: { help: EN_HELP, intro: EN_INTRO, studioIntro: EN_STUDIO_INTRO, studio: EN_STUDIO, catalog: EN_CATALOG },
   es: { help: ES_HELP, intro: ES_INTRO, studioIntro: ES_STUDIO_INTRO, studio: ES_STUDIO, catalog: ES_CATALOG },
+  zh: { help: ZH_HELP, intro: ZH_INTRO, studioIntro: ZH_STUDIO_INTRO, studio: ZH_STUDIO, catalog: ZH_CATALOG },
 };
 
 const mergeGroups = (base, overrides = {}) =>

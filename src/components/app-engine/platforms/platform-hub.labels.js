@@ -30,4 +30,18 @@ export const PLATFORM_HUB_LABELS = {
       description: (capability) => `${capability} abrirá aquí su aplicación de StoneOS.`,
     },
   },
+  zh: {
+    helpCenter: {
+      title: "帮助中心",
+      description: (name) => `${name} 的指南、支持工单和助手。`,
+    },
+    portal: {
+      title: (name) => `前往 ${name}`,
+      description: (name) => `打开 ${name} 门户。`,
+    },
+    comingSoon: {
+      title: "即将推出",
+      description: (capability) => `${capability}将在此处打开其 StoneOS 应用。`,
+    },
+  },
 };

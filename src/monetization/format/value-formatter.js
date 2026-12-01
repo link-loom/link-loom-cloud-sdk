@@ -12,6 +12,7 @@ const DEFAULT_LOCALE = "en-US";
 const LOCALE_BY_LANGUAGE = {
   en: "en-US",
   es: "es-CO",
+  zh: "zh-CN",
 };
 
 function resolveLocale(locale) {

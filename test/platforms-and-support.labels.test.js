@@ -29,8 +29,12 @@ describe("label sets", () => {
       assert.deepEqual(shapeOf(labels.es), shapeOf(labels.en));
     });
 
+    it(`${name} has the same keys in English and Simplified Chinese`, () => {
+      assert.deepEqual(shapeOf(labels.zh), shapeOf(labels.en));
+    });
+
     it(`${name} has no empty copy`, () => {
-      for (const locale of ["en", "es"]) {
+      for (const locale of ["en", "es", "zh"]) {
         for (const [path, leaf] of leavesOf(labels[locale])) {
           const text = typeof leaf === "function" ? leaf("Veripass") : leaf;
           assert.ok(typeof text === "string" && text.trim().length > 0, `${locale}.${path}`);
@@ -40,7 +44,7 @@ describe("label sets", () => {
   }
 
   it("names the platform in the copy that takes a name", () => {
-    for (const locale of ["en", "es"]) {
+    for (const locale of ["en", "es", "zh"]) {
       assert.ok(PLATFORM_HUB_LABELS[locale].portal.title("Veripass").includes("Veripass"));
       assert.ok(PLATFORM_HUB_LABELS[locale].helpCenter.description("Veripass").includes("Veripass"));
       assert.ok(PLATFORM_HUB_LABELS[locale].comingSoon.description("Identity").includes("Identity"));
@@ -52,5 +56,37 @@ describe("label sets", () => {
       leavesOf(PLATFORM_HUB_LABELS.es).map(([, leaf]) => (typeof leaf === "function" ? leaf("X") : leaf)).join(" ");
 
     assert.ok(!/\b(vos|tenés|querés|podés|hacé|mirá|elegí)\b/i.test(spanish));
+  });
+});
+
+describe("Simplified Chinese label sets", () => {
+  it("translate the descriptive names and keep the brands", () => {
+    assert.equal(PLATFORM_HUB_LABELS.zh.helpCenter.title, "帮助中心");
+    assert.equal(APPS_MENU_LABELS.zh.title, "StoneOS");
+    assert.ok(APPS_MENU_LABELS.zh.caption.startsWith("Blackwood Stone"));
+  });
+
+  it("use full-width punctuation", () => {
+    const chinese = [PLATFORM_HUB_LABELS.zh, SUPPORT_CENTER_LABELS.zh, APPS_MENU_LABELS.zh]
+      .flatMap((labels) => leavesOf(labels))
+      .map(([, leaf]) => (typeof leaf === "function" ? leaf("Veripass") : leaf));
+
+    for (const text of chinese) {
+      assert.ok(!/[,?!;:]|\.\s|\.$|\.\.\./.test(text), `half-width punctuation in “${text}”`);
+    }
+  });
+});
+
+describe("the label sets by locale", () => {
+  it("read the Simplified Chinese copy for any zh tag and English for an unshipped language", async () => {
+    const { stoneOSAppsMenuItems } = await import("../src/features/app-engine/platforms/apps-menu.items.js");
+
+    for (const locale of ["zh", "zh-CN", "zh-Hans"]) {
+      const menu = stoneOSAppsMenuItems({ locale });
+      assert.equal(menu.more.title, APPS_MENU_LABELS.zh.more.title, locale);
+      assert.equal(menu.apps.find((app) => app.id === "veripass").tagline, "身份", locale);
+    }
+
+    assert.equal(stoneOSAppsMenuItems({ locale: "fr" }).more.title, APPS_MENU_LABELS.en.more.title);
   });
 });

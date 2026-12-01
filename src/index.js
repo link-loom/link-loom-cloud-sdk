@@ -22,9 +22,12 @@ export { LaunchpadProvider, useLaunchpadConfig } from './features/app-engine/lau
 export {
   LAUNCHPAD_LABELS_ES,
   APP_STORE_LABELS_ES,
+  LAUNCHPAD_LABELS_ZH,
+  APP_STORE_LABELS_ZH,
   launchpadLabels,
   appStoreLabels,
 } from './components/app-engine/defaults/launchpad.labels';
+export { LABEL_LANGUAGES, labelLanguageOf } from './components/app-engine/defaults/label-locale';
 export { default as useLaunchpadApps, toPlatformEntry } from './features/app-engine/launchpad/useLaunchpadApps.hook';
 export { default as useLaunchpadLayout } from './features/app-engine/launchpad/useLaunchpadLayout.hook';
 export {

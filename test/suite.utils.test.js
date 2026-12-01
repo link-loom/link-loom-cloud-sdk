@@ -24,6 +24,14 @@ test("a suite shows its translation when the language has one, and its own field
   assert.equal(localizeSuite(undefined, "es"), undefined);
 });
 
+test("a suite reads the translation of the language of a regional tag", () => {
+  const suite = { ...SUITES[1], translations: { ...SUITES[1].translations, zh: { name: "商务" } } };
+
+  assert.equal(localizeSuite(suite, "zh-CN").name, "商务");
+  assert.equal(localizeSuite(suite, "zh").name, "商务");
+  assert.equal(localizeSuite(suite, "es-CO").name, "Comercial");
+});
+
 test("suites keep the catalog order", () => {
   assert.deepEqual(orderSuites(SUITES).map((suite) => suite.slug), ["commercial", "finance", "empty"]);
 });
